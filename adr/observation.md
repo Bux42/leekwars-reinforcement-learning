@@ -358,3 +358,18 @@ A full run of 10,000 updates confirmed it: 40 Elo above the best run with one ou
 action (57.8% of wins against 34.0%). But it stopped improving after update 7,000, where
 runs with one output per action still gained 30 to 40 Elo between 5,000 and 10,000. Two runs
 with the same settings and other seeds differed by about 20 Elo at update 2,000.
+
+## Entities as a set
+
+Date: 2026-11-28. Status: accepted, the default since 2026-11-28. `--entities flat` goes back.
+
+Entities came in the floats, one block of 116 per slot of the turn order, through a single
+linear layer: what the network learned about an entity in one slot did not serve the
+others. Now the same small network reads each block, plus a vector per slot (slot 0 is the
+acting entity, the others follow the turn order); its outputs are summed over the entities
+present, and the acting entity's is kept apart. The rest of the floats keep their layer.
+
+10,000 updates, with the target head and sight, against the same run with entities by slot:
+ahead at every checkpoint, 54.1% of wins against 42.3% at update 2,000 and 56.2% against 39.5%
+at update 10,000, 58 Elo more. Entities by slot stopped improving after update 7,000; a set
+still gained 13 Elo between 7,000 and 10,000. As fast.

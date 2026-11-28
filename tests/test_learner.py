@@ -325,8 +325,8 @@ class LearnerTests(unittest.TestCase):
         self.assertEqual(first, run(env_threads=1))
         flat = run(head="flat")
         self.assertEqual(flat, run(head="flat"))
-        entity_set = run(entities="set")
-        self.assertEqual(entity_set, run(entities="set"))
+        slots = run(entities="flat")
+        self.assertEqual(slots, run(entities="flat"))
 
     def test_scripted_opponents_are_not_learned(self):
         for opponent in ("random", "idle"):

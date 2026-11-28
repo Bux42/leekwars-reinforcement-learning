@@ -54,7 +54,7 @@ class Config:
     hidden: int = 256
     layers: int = 2
     mask_input: bool = True
-    entities: str = "flat"         # flat (in the floats, by slot) or set (one network each)
+    entities: str = "set"          # flat (in the floats, by slot) or set (one network each)
     # flat (one output per action), pair (item x cell), or target (a small network that
     # sees the situation, the item and the target cell)
     head: str = "target"
