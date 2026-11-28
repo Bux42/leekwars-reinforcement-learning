@@ -373,3 +373,20 @@ present, and the acting entity's is kept apart. The rest of the floats keep thei
 ahead at every checkpoint, 54.1% of wins against 42.3% at update 2,000 and 56.2% against 39.5%
 at update 10,000, 58 Elo more. Entities by slot stopped improving after update 7,000; a set
 still gained 13 Elo between 7,000 and 10,000. As fast.
+
+## The map as a grid
+
+Date: 2026-11-28. Status: kept as an option, `--map grid`: no gain at equal compute.
+
+The map as an image around its center (35 x 35: every map is the diamond |x| + |y| <= 17),
+turned like the rest: a channel per kind of cell that holds something, one for sight, one
+for the inside. Three convolutions of 32 channels, the first halving the size, in
+bfloat16. Their mean and maximum go to the trunk, and the target head reads what they see
+around each target cell. It adds to the vectors per cell, which stay.
+
+38% slower (28,000 decisions per second instead of 45,500), mostly the convolutions: 2,048
+images of 35 x 35 x 8 per training batch. Against the same run without it, 5,000 updates:
+about 20 Elo ahead at equal updates from 2,000 on (50.1% of wins against 45.6% at update
+5,000), the worth of 2,000 to 3,000 updates; at equal training time, even (update 5,000 of
+the grid against update 7,000 to 10,000 without it: 48.3% against 47.7%, 47.3% against
+48.9%). A higher ceiling was not looked for. Much cheaper, it would be a gain.

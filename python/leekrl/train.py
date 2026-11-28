@@ -55,6 +55,7 @@ class Config:
     layers: int = 2
     mask_input: bool = True
     entities: str = "set"          # flat (in the floats, by slot) or set (one network each)
+    map: str = "sum"               # sum (a vector per cell held) or grid (and convolutions)
     # flat (one output per action), pair (item x cell), or target (a small network that
     # sees the situation, the item and the target cell)
     head: str = "target"
@@ -430,7 +431,7 @@ def train(config, folder=None):
                "known_names": env.known_names}
     model = Policy(env.actions, env.float_count, config.branch, config.hidden,
                    config.mask_input, config.head, config.layers, config.sight,
-                   config.entities).to(device)
+                   config.entities, config.map).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=config.learning_rate, eps=1e-5,
                                  fused=True)
     start = decisions = 0
@@ -438,7 +439,8 @@ def train(config, folder=None):
     if config.resume:
         data = torch.load(config.resume, map_location=device, weights_only=True)
         # What older ones do not say.
-        settings = {"layers": 2, "sight": False, "entities": "flat", **data["settings"]}
+        settings = {"layers": 2, "sight": False, "entities": "flat", "map": "sum",
+                    **data["settings"]}
         if data["data_hash"] != env.data_hash or settings != model.settings:
             raise ValueError("the checkpoint was made with other game data or another network")
         if world(data["config"])["face_enemy"] != config.face_enemy:
@@ -530,6 +532,8 @@ def parse(arguments=None):
         if name not in SCRIPTED and not reference_path(name).is_file():
             parser.error(f"--eval-opponents: {name!r} is neither idle, random, nor a "
                          "checkpoint (run:update or a path)")
+    if config.map not in ("sum", "grid"):
+        parser.error("--map must be sum or grid")
     if config.entities not in ("flat", "set"):
         parser.error("--entities must be flat or set")
     if config.head not in ("flat", "pair", "target"):

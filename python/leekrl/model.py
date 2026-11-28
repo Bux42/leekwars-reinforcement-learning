@@ -248,6 +248,71 @@ def entity_holders(floats):
     return blocks, holder[:, :MAP_CELLS]
 
 
+GRID = 35                           # every map fits around its center: |x| + |y| <= 17
+GRID_CHANNELS = HELD + 2            # what holds each cell, sight, inside the map
+
+
+class MapGrid(nn.Module):
+    """The map as an image around its center, turned like the rest: a channel per kind of
+    cell that holds something, one for the cells from which the enemy leek can be seen, one
+    for the inside of the map. Convolutions, the first one halving the size. Gives a summary
+    of the whole map, and what the network sees around each cell."""
+
+    def __init__(self, branch, channels=32, layers=3):
+        super().__init__()
+        dx, dy = relative_cells()
+        self.register_buffer("cell_x", dx.long(), persistent=False)
+        self.register_buffer("cell_y", dy.long(), persistent=False)
+        side = torch.arange(GRID) - GRID // 2
+        inside = (side.abs()[None, :] + side.abs()[:, None] <= GRID // 2).float()
+        self.register_buffer("inside", inside, persistent=False)
+        convolutions = [nn.Conv2d(GRID_CHANNELS, channels, 3, padding=1, stride=2), nn.ReLU()]
+        for _ in range(layers - 1):
+            convolutions += [nn.Conv2d(channels, channels, 3, padding=1), nn.ReLU()]
+        self.convolutions = nn.Sequential(*convolutions)
+        self.summary = nn.Linear(2 * channels, branch)
+        self.channels = channels
+
+    def where(self, cell, rows, inputs):
+        """Position in the grid of cells of the map observation, for some rows: flat index,
+        and whether it is in the grid."""
+        place = inputs.place.index_select(0, rows)
+        x = self.cell_x[cell] - (place % 35 - 17) + GRID // 2
+        y = self.cell_y[cell] - (place // 35 - 17) + GRID // 2
+        inside = (x >= 0) & (x < GRID) & (y >= 0) & (y < GRID)
+        return y.clamp(0, GRID - 1) * GRID + x.clamp(0, GRID - 1), inside
+
+    def forward(self, inputs):
+        batch, device = len(inputs.floats), inputs.floats.device
+        # Built where and as the convolutions read it: channels last, in bfloat16 on GPU.
+        dtype = torch.bfloat16 if device.type == "cuda" else torch.float32
+        image = torch.zeros(batch, GRID, GRID, GRID_CHANNELS, dtype=dtype, device=device)
+        image[:, :, :, GRID_CHANNELS - 1] = self.inside
+        image = image.view(-1)
+        lists = [(inputs.held // HELD, inputs.held_rows, inputs.held % HELD)]
+        if inputs.sight is not None:
+            lists.append((inputs.sight, inputs.sight_rows,
+                          torch.full_like(inputs.sight, HELD)))
+        for cell, rows, channel in lists:
+            flat, inside = self.where(cell, rows, inputs)
+            index = (rows * (GRID * GRID) + flat) * GRID_CHANNELS + channel
+            image.index_fill_(0, index[inside], 1)
+        image = image.view(batch, GRID, GRID, GRID_CHANNELS).permute(0, 3, 1, 2)
+        with torch.autocast("cuda", dtype=torch.bfloat16, enabled=device.type == "cuda"):
+            seen = self.convolutions(image)
+        pooled = torch.cat([seen.mean((2, 3)), seen.amax((2, 3))], 1).float()
+        return self.summary(pooled), seen
+
+    def around(self, seen, cell, rows, inputs):
+        """What the network sees around cells, for some rows."""
+        flat, _ = self.where(cell, rows, inputs)
+        y, x = flat // GRID // 2, flat % GRID // 2
+        side = seen.shape[2]
+        # Channels last: a view.
+        seen = seen.permute(0, 2, 3, 1).reshape(-1, self.channels)
+        return seen.index_select(0, (rows * side + y) * side + x).float()
+
+
 class TargetHead(nn.Module):
     """Scores each legal action with a small network that sees, side by side, the situation
     and the action: its tool (end of turn, move, weapon or chip) and what is known about its
@@ -256,7 +321,7 @@ class TargetHead(nn.Module):
     what is particular to each one.
     """
 
-    def __init__(self, hidden, size=64, width=128):
+    def __init__(self, hidden, size=64, width=128, grid_channels=0):
         super().__init__()
         table = torch.from_numpy(action_table()).long()
         kind, item, dx, dy = table.unbind(1)
@@ -272,6 +337,7 @@ class TargetHead(nn.Module):
         self.place = nn.Embedding(MAP_CELLS, size)
         self.entity = nn.Linear(ENTITY_SIZE, size)
         self.seen = nn.Embedding(2, size)
+        self.surroundings = nn.Linear(grid_channels, size) if grid_channels else None
         self.score = nn.Sequential(nn.ReLU(), nn.Linear(2 * size, width), nn.ReLU(),
                                    nn.Linear(width, 1))
         self.bias = nn.Embedding(len(table), 1)
@@ -282,7 +348,7 @@ class TargetHead(nn.Module):
         nn.init.normal_(self.score[-1].weight, std=0.001)
         nn.init.zeros_(self.score[-1].bias)
 
-    def forward(self, hidden, inputs):
+    def forward(self, hidden, inputs, grid=None):
         # index_select everywhere: its gradient adds rows, where indexing and embeddings sort
         # their many indices, which is much slower.
         legal = inputs.legal
@@ -305,6 +371,9 @@ class TargetHead(nn.Module):
             seen.index_fill_(0, inputs.sight_rows * MAP_CELLS + inputs.sight, 1)
             seen = nn.functional.one_hot(seen.index_select(0, on_cell), 2).to(hidden.dtype)
             target = target + seen @ self.seen.weight
+        if self.surroundings is not None:
+            module, seen = grid
+            target = target + self.surroundings(module.around(seen, cell, rows, inputs))
         both = torch.cat([self.situation(hidden).index_select(0, rows), target], 1)
         return (self.score(both).squeeze(1)
                 + self.bias.weight.squeeze(1).index_select(0, legal.actions))
@@ -312,11 +381,11 @@ class TargetHead(nn.Module):
 
 class Policy(nn.Module):
     def __init__(self, actions, floats, branch=128, hidden=256, mask_input=True,
-                 head="flat", layers=2, sight=False, entities="flat"):
+                 head="flat", layers=2, sight=False, entities="flat", map="sum"):
         super().__init__()
         self.settings = {"actions": actions, "floats": floats, "branch": branch,
                          "hidden": hidden, "mask_input": mask_input, "head": head,
-                         "layers": layers, "sight": sight, "entities": entities}
+                         "layers": layers, "sight": sight, "entities": entities, "map": map}
         # A vector per (cell, category) for obstacles and entities, and one per position
         # on the map: together they say as much as the whole map.
         self.map = nn.EmbeddingBag(MAP_CELLS * HELD, branch, mode="sum")
@@ -337,7 +406,14 @@ class Policy(nn.Module):
             raise ValueError(f"unknown entities {entities!r}")
         # A vector per action, summed over the legal ones.
         self.mask = nn.EmbeddingBag(actions, branch, mode="sum") if mask_input else None
-        width = branch * ((3 if mask_input else 2) + (2 if entities == "set" else 0))
+        if map == "grid":
+            self.grid = MapGrid(branch)
+        elif map == "sum":
+            self.grid = None
+        else:
+            raise ValueError(f"unknown map {map!r}")
+        width = branch * ((3 if mask_input else 2) + (2 if entities == "set" else 0)
+                          + (1 if map == "grid" else 0))
         trunk = [nn.LayerNorm(width), nn.ReLU()]
         for i in range(layers):
             trunk += [nn.Linear(hidden if i else width, hidden), nn.ReLU()]
@@ -347,7 +423,7 @@ class Policy(nn.Module):
         elif head == "pair":
             self.policy = PairHead(hidden)
         elif head == "target":
-            self.policy = TargetHead(hidden)
+            self.policy = TargetHead(hidden, grid_channels=self.grid.channels if self.grid else 0)
         else:
             raise ValueError(f"unknown head {head!r}")
         self.value = nn.Linear(hidden, 1)
@@ -378,10 +454,18 @@ class Policy(nn.Module):
             parts = [where, self.floats(rest), encoded.sum(1), encoded[:, 0]]
         if self.mask is not None:
             parts.append(self.mask(inputs.legal.actions, inputs.legal.offsets))
-        return self.trunk(torch.cat(parts, 1))
+        grid = None
+        if self.grid is not None:
+            summary, seen = self.grid(inputs)
+            parts.append(summary)
+            grid = (self.grid, seen)
+        return self.trunk(torch.cat(parts, 1)), grid
 
     def forward(self, inputs):
         """Returns distribution and value."""
-        hidden = self._trunk(inputs)
-        logits = self.policy(hidden, inputs)
+        hidden, grid = self._trunk(inputs)
+        if isinstance(self.policy, TargetHead):
+            logits = self.policy(hidden, inputs, grid)
+        else:
+            logits = self.policy(hidden, inputs)
         return Distribution(logits, inputs.legal), self.value(hidden).squeeze(1)

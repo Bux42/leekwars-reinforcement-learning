@@ -189,6 +189,18 @@ class LearnerTests(unittest.TestCase):
                 fewer = Legal(torch.zeros(8, dtype=torch.long), torch.ones(8))
                 same = torch.equal(model(changed(seen, legal=fewer))[1], value)
                 self.assertEqual(same, not mask_input)
+            # The map as a grid: the same results for a batch at once or row by row.
+            with VecEnv(8, threads=2, seed=3, sight=True) as grid_env:
+                grid_env.reset()
+                grid_seen = inputs(grid_env, "cpu")
+                model = Policy(grid_env.actions, grid_env.float_count, 16, 16, sight=True,
+                               head="target", map="grid")
+                distribution, value = model(grid_seen)
+                for i in range(8):
+                    alone, single = model(inputs(grid_env, "cpu", np.array([i])))
+                    rows = distribution.legal.rows == i
+                    torch.testing.assert_close(alone.log_probs, distribution.log_probs[rows],
+                                               atol=1e-5, rtol=1e-4)
             # A set of entities sees each one present, and ignores empty slots.
             model = Policy(env.actions, env.float_count, 16, 16, entities="set")
             _, value = model(seen)
@@ -241,7 +253,7 @@ class LearnerTests(unittest.TestCase):
             model = Policy(env.actions, env.float_count, 16, 16, head="pair")
             head = model.policy
             legal = seen.legal
-            hidden = model._trunk(seen)
+            hidden, _ = model._trunk(seen)
             scores = head(hidden, seen)
         table = action_table()
         blocks = floats[:, 3:3 + 18 * 116].reshape(4, 18, 116)
@@ -327,6 +339,8 @@ class LearnerTests(unittest.TestCase):
         self.assertEqual(flat, run(head="flat"))
         slots = run(entities="flat")
         self.assertEqual(slots, run(entities="flat"))
+        grid = run(map="grid")
+        self.assertEqual(grid, run(map="grid"))
 
     def test_scripted_opponents_are_not_learned(self):
         for opponent in ("random", "idle"):
