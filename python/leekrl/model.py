@@ -312,21 +312,32 @@ class TargetHead(nn.Module):
 
 class Policy(nn.Module):
     def __init__(self, actions, floats, branch=128, hidden=256, mask_input=True,
-                 head="flat", layers=2, sight=False):
+                 head="flat", layers=2, sight=False, entities="flat"):
         super().__init__()
         self.settings = {"actions": actions, "floats": floats, "branch": branch,
                          "hidden": hidden, "mask_input": mask_input, "head": head,
-                         "layers": layers, "sight": sight}
+                         "layers": layers, "sight": sight, "entities": entities}
         # A vector per (cell, category) for obstacles and entities, and one per position
         # on the map: together they say as much as the whole map.
         self.map = nn.EmbeddingBag(MAP_CELLS * HELD, branch, mode="sum")
         self.position = nn.Embedding(PLACES, branch)
         # A vector per cell from which the enemy leek can be seen.
         self.sight = nn.EmbeddingBag(MAP_CELLS, branch, mode="sum") if sight else None
-        self.floats = nn.Linear(floats, branch)
+        if entities == "flat":
+            self.floats = nn.Linear(floats, branch)
+            self.entity = None
+        elif entities == "set":
+            # The same network for every entity, plus a vector per slot of the turn order:
+            # summed over the entities present, and the acting one's (slot 0) apart.
+            self.floats = nn.Linear(floats - ENTITIES * ENTITY_SIZE, branch)
+            self.entity = nn.Linear(ENTITY_SIZE, branch)
+            self.slot = nn.Parameter(torch.randn(ENTITIES, branch) * 0.1)
+            self.entity_out = nn.Linear(branch, branch)
+        else:
+            raise ValueError(f"unknown entities {entities!r}")
         # A vector per action, summed over the legal ones.
         self.mask = nn.EmbeddingBag(actions, branch, mode="sum") if mask_input else None
-        width = branch * (3 if mask_input else 2)
+        width = branch * ((3 if mask_input else 2) + (2 if entities == "set" else 0))
         trunk = [nn.LayerNorm(width), nn.ReLU()]
         for i in range(layers):
             trunk += [nn.Linear(hidden if i else width, hidden), nn.ReLU()]
@@ -355,7 +366,16 @@ class Policy(nn.Module):
             if inputs.sight is None:
                 raise ValueError("this network needs the sight lists")
             where = where + self.sight(inputs.sight, inputs.sight_offsets)
-        parts = [where, self.floats(inputs.floats)]
+        if self.entity is None:
+            parts = [where, self.floats(inputs.floats)]
+        else:
+            end = ENTITY_START + ENTITIES * ENTITY_SIZE
+            floats = inputs.floats
+            blocks = floats[:, ENTITY_START:end].reshape(len(floats), ENTITIES, ENTITY_SIZE)
+            present = (blocks[:, :, PRESENT] > 0).to(floats.dtype).unsqueeze(2)
+            encoded = self.entity_out(torch.relu(self.entity(blocks) + self.slot)) * present
+            rest = torch.cat([floats[:, :ENTITY_START], floats[:, end:]], 1)
+            parts = [where, self.floats(rest), encoded.sum(1), encoded[:, 0]]
         if self.mask is not None:
             parts.append(self.mask(inputs.legal.actions, inputs.legal.offsets))
         return self.trunk(torch.cat(parts, 1))

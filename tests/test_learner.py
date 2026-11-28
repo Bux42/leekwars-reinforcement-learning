@@ -169,9 +169,13 @@ class LearnerTests(unittest.TestCase):
         with VecEnv(8, threads=2, seed=3) as env:
             env.reset()
             seen = inputs(env, "cpu")
-            for mask_input, head in ((True, "flat"), (False, "flat"), (True, "pair"),
-                                     (False, "pair"), (True, "target"), (False, "target")):
-                model = Policy(env.actions, env.float_count, 16, 16, mask_input, head)
+            for mask_input, head, entities in (
+                    (True, "flat", "flat"), (False, "flat", "flat"), (True, "pair", "flat"),
+                    (False, "pair", "flat"), (True, "target", "flat"),
+                    (False, "target", "flat"), (True, "target", "set"),
+                    (True, "flat", "set")):
+                model = Policy(env.actions, env.float_count, 16, 16, mask_input, head,
+                               entities=entities)
                 _, value = model(seen)
                 self.assertEqual(value.shape, (8,))
                 held = seen.held.clone()
@@ -185,6 +189,16 @@ class LearnerTests(unittest.TestCase):
                 fewer = Legal(torch.zeros(8, dtype=torch.long), torch.ones(8))
                 same = torch.equal(model(changed(seen, legal=fewer))[1], value)
                 self.assertEqual(same, not mask_input)
+            # A set of entities sees each one present, and ignores empty slots.
+            model = Policy(env.actions, env.float_count, 16, 16, entities="set")
+            _, value = model(seen)
+            blocks = seen.floats[:, 3:3 + 18 * 116].reshape(8, 18, 116)
+            empty = int((blocks[0, :, 0] == 0).nonzero()[0])
+            for slot, changes in ((0, True), (empty, False)):
+                floats = seen.floats.clone()
+                floats[0, 3 + slot * 116 + 20] += 1
+                self.assertEqual(not torch.equal(model(changed(seen, floats=floats))[1][0],
+                                                 value[0]), changes)
             # The whole batch at once or row by row: same results.
             distribution, value = model(seen)
             for i in range(8):
@@ -309,8 +323,10 @@ class LearnerTests(unittest.TestCase):
         self.assertNotEqual(first[1], run(seed=2)[1])
         # The number of environment threads changes nothing.
         self.assertEqual(first, run(env_threads=1))
-        target = run(head="target")
-        self.assertEqual(target, run(head="target"))
+        flat = run(head="flat")
+        self.assertEqual(flat, run(head="flat"))
+        entity_set = run(entities="set")
+        self.assertEqual(entity_set, run(entities="set"))
 
     def test_scripted_opponents_are_not_learned(self):
         for opponent in ("random", "idle"):

@@ -54,9 +54,10 @@ class Config:
     hidden: int = 256
     layers: int = 2
     mask_input: bool = True
+    entities: str = "flat"         # flat (in the floats, by slot) or set (one network each)
     # flat (one output per action), pair (item x cell), or target (a small network that
     # sees the situation, the item and the target cell)
-    head: str = "flat"
+    head: str = "target"
     # PPO
     gamma: float = 0.999
     lam: float = 0.95
@@ -428,14 +429,16 @@ def train(config, folder=None):
     details = {"data_hash": env.data_hash, "commit": commit(),
                "known_names": env.known_names}
     model = Policy(env.actions, env.float_count, config.branch, config.hidden,
-                   config.mask_input, config.head, config.layers, config.sight).to(device)
+                   config.mask_input, config.head, config.layers, config.sight,
+                   config.entities).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=config.learning_rate, eps=1e-5,
                                  fused=True)
     start = decisions = 0
     fights = Fights()
     if config.resume:
         data = torch.load(config.resume, map_location=device, weights_only=True)
-        settings = {"layers": 2, "sight": False, **data["settings"]}  # older ones do not say
+        # What older ones do not say.
+        settings = {"layers": 2, "sight": False, "entities": "flat", **data["settings"]}
         if data["data_hash"] != env.data_hash or settings != model.settings:
             raise ValueError("the checkpoint was made with other game data or another network")
         if world(data["config"])["face_enemy"] != config.face_enemy:
@@ -527,6 +530,8 @@ def parse(arguments=None):
         if name not in SCRIPTED and not reference_path(name).is_file():
             parser.error(f"--eval-opponents: {name!r} is neither idle, random, nor a "
                          "checkpoint (run:update or a path)")
+    if config.entities not in ("flat", "set"):
+        parser.error("--entities must be flat or set")
     if config.head not in ("flat", "pair", "target"):
         parser.error("--head must be flat, pair or target")
     if config.wandb not in ("disabled", "offline", "online"):

@@ -341,7 +341,7 @@ Elo, 30% slower: capacity was not what held the agent back.
 
 ## Actions see their target
 
-Date: 2026-11-27. Status: being confirmed on a full run. `--head target`.
+Date: 2026-11-27. Status: accepted, the default since 2026-11-27. `--head flat` goes back.
 
 With one output per action, each of the 10,566 actions learns on its own what it targets.
 The target head scores each legal action with a small network (128 wide) that sees the
@@ -352,4 +352,9 @@ bias per action keeps what is particular to each. It is told nothing about what 
 2,500 updates, otherwise as with one output per action and sight: update 1,000 is as strong
 as update 5,000 of one output per action, update 2,500 beats update 10,000 (48.7% of wins
 against 44.9%) and the 4 times wider network (48.3% against 45.7%). It plays 6% of draws
-instead of 9 to 10%. 35% slower, so about 3 times more learned per hour.
+instead of 9 to 10%. 35% slower, so about 3 times more learned per hour; 20% slower since.
+
+A full run of 10,000 updates confirmed it: 40 Elo above the best run with one output per
+action (57.8% of wins against 34.0%). But it stopped improving after update 7,000, where
+runs with one output per action still gained 30 to 40 Elo between 5,000 and 10,000. Two runs
+with the same settings and other seeds differed by about 20 Elo at update 2,000.
