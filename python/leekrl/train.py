@@ -55,7 +55,7 @@ class Config:
     layers: int = 2
     mask_input: bool = True
     entities: str = "set"          # flat (in the floats, by slot) or set (one network each)
-    map: str = "sum"               # sum (a vector per cell held) or grid (and convolutions)
+    map: str = "grid"              # sum (a vector per cell held) or grid (and convolutions)
     # flat (one output per action), pair (item x cell), or target (a small network that
     # sees the situation, the item and the target cell)
     head: str = "target"
@@ -78,6 +78,9 @@ class Config:
     deterministic: bool = False
     eval_every: int = 100          # updates between evaluations, 0 to disable
     eval_fights: int = 200
+    # Also with the network taking its likeliest actions: eval_greedy/<opponent>_<figure>.
+    # eval/ is sampled, as in training.
+    eval_greedy: bool = True
     # Separated by commas: idle, random, level1 and level2 (classic AIs, see
     # leekrl/scripted.h), or networks that do not learn, as run:update
     # (runs/<run>/checkpoint_<update>.pt) or a checkpoint's path.
@@ -487,10 +490,13 @@ def train(config, folder=None):
                 if opponents and config.eval_every and (step % config.eval_every == 0 or last):
                     began = time.perf_counter()
                     # The same fights each time, to compare.
-                    for label, result in zip(opponents, evaluate(
-                            model, config, known, config.eval_fights, 1_000_003, players)):
-                        for name, value in result.items():
-                            metrics[f"eval/{label}_{name}"] = value
+                    for greedy in (False, True) if config.eval_greedy else (False,):
+                        prefix = "eval_greedy" if greedy else "eval"
+                        for label, result in zip(opponents, evaluate(
+                                model, config, known, config.eval_fights, 1_000_003, players,
+                                greedy=greedy)):
+                            for name, value in result.items():
+                                metrics[f"{prefix}/{label}_{name}"] = value
                     metrics["time/eval_seconds"] = time.perf_counter() - began
                 log.write(step, metrics)
                 history.append(metrics)

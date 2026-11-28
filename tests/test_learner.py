@@ -339,8 +339,8 @@ class LearnerTests(unittest.TestCase):
         self.assertEqual(flat, run(head="flat"))
         slots = run(entities="flat")
         self.assertEqual(slots, run(entities="flat"))
-        grid = run(map="grid")
-        self.assertEqual(grid, run(map="grid"))
+        summed = run(map="sum")
+        self.assertEqual(summed, run(map="sum"))
 
     def test_scripted_opponents_are_not_learned(self):
         for opponent in ("random", "idle"):
@@ -555,9 +555,10 @@ class LearnerTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as folder:
                 _, history = train(small(updates=1, eval_every=1, eval_fights=4,
                                          eval_opponents=opponents), folder)
-            found = {name.split("/")[1].split("_")[0] for name in history[0]
-                     if name.startswith("eval/")}
-            self.assertEqual(found, expected)
+            for prefix in ("eval/", "eval_greedy/"):
+                found = {name.split("/")[1].split("_")[0] for name in history[0]
+                         if name.startswith(prefix)}
+                self.assertEqual(found, expected)
 
     def test_checkpoints_as_opponents(self):
         """Networks that do not learn, as evaluation opponents: the same fights each time."""

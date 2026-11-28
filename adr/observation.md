@@ -376,7 +376,7 @@ still gained 13 Elo between 7,000 and 10,000. As fast.
 
 ## The map as a grid
 
-Date: 2026-11-28. Status: kept as an option, `--map grid`: no gain at equal compute.
+Date: 2026-11-28. Status: accepted, the default since 2026-11-29. `--map sum` goes without.
 
 The map as an image around its center (35 x 35: every map is the diamond |x| + |y| <= 17),
 turned like the rest: a channel per kind of cell that holds something, one for sight, one
@@ -389,4 +389,9 @@ images of 35 x 35 x 8 per training batch. Against the same run without it, 5,000
 about 20 Elo ahead at equal updates from 2,000 on (50.1% of wins against 45.6% at update
 5,000), the worth of 2,000 to 3,000 updates; at equal training time, even (update 5,000 of
 the grid against update 7,000 to 10,000 without it: 48.3% against 47.7%, 47.3% against
-48.9%). A higher ceiling was not looked for. Much cheaper, it would be a gain.
+48.9%). Much cheaper, it would be a gain.
+
+Continued to 10,000 updates, it went past the plateau of the run without it, which gained
+nothing from update 10,000 to 15,000: even with it until update 9,000, then 52.1% of wins
+against 43.4% at update 10,000, 19 Elo more, still rising. At equal training time (3 hours
+15 minutes each) it is ahead. One run; a modest gain, and every run 38% slower.

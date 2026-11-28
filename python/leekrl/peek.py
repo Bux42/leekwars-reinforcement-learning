@@ -146,8 +146,9 @@ def decode(floats, names, symmetry=0):
 
 
 def record(model, fights, seed, known=(), opponent="self", max_decisions=3000, report=False,
-           **settings):
-    """Play fights, keeping every decision. opponent: self, random or idle (team 1).
+           greedy=False, **settings):
+    """Play fights, keeping every decision. opponent: self, random or idle (team 1). The
+    network samples its actions, as in training, or with greedy takes the likeliest.
 
     With report, each fight also has the report of the fight viewer, and each decision the
     index of its first action there ("at")."""
@@ -176,7 +177,8 @@ def record(model, fights, seed, known=(), opponent="self", max_decisions=3000, r
                     elif opponent == "random" and team == 1:
                         position = int(torch.randint(len(actions), (1,), generator=generator))
                     else:
-                        position = int(distribution.sample(generator)[0])
+                        position = int((distribution.best() if greedy else
+                                        distribution.sample(generator))[0])
                 if last[team] is not None:
                     decisions[last[team]]["reward"] = env.rewards[0].round(4).tolist()
                 last[team] = len(decisions)
@@ -271,6 +273,8 @@ def main():
     parser.add_argument("--fights", type=int, default=2)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--opponent", choices=("self", "random", "idle"), default="self")
+    parser.add_argument("--greedy", action="store_true",
+                        help="the network takes its likeliest action instead of sampling")
     parser.add_argument("--known-probability", type=float, default=0.02)
     parser.add_argument("--trim", choices=TRIMS,
                         help="casts masked, as in training by default")
@@ -295,8 +299,10 @@ def main():
     if options.trim:
         settings["trim"] = options.trim
     fights = record(model, options.fights, options.seed, load_known_builds(),
-                    options.opponent, report=bool(options.viewer), **settings)
-    print(write(out, fights, f"{title}, against {options.opponent}"))
+                    options.opponent, report=bool(options.viewer), greedy=options.greedy,
+                    **settings)
+    mode = ", greedy" if options.greedy else ""
+    print(write(out, fights, f"{title}, against {options.opponent}{mode}"))
     if options.viewer:
         players = (("agent 1", "agent 2") if options.opponent == "self"
                    else ("agent", options.opponent))
