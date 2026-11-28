@@ -1,0 +1,24 @@
+# Fight Viewer
+
+For debugging purposes, this project can generate the jsons needed for the official viewer to visualize the fights
+
+```
+cd python
+
+..\.venv\Scripts\python.exe -m leekrl.peek --checkpoint ../runs/set-1/checkpoint_010000.pt --fights 6 --seed 1000033 --viewer D:/Github/leek-wars-evolve/output
+```
+
+Each fight gets its own folder in the viewer's output, named by a random 64-hex id, with `fight.json` and `logs.json`. The same command also writes the peek page of those fights next to the checkpoint (`checkpoint_010000.html` here), or where `--out` says.
+
+Useful options:
+
+- `--seed`: the fights to play. `1000033` gives the fights of the `peek_*.html` pages written during training.
+- `--known-probability 1`: every leek plays one of the known builds (`0`: random builds only). 0.02 by default, as in training.
+- `--greedy`: the network always takes its likeliest action. By default it samples its actions, as in training, so about a quarter of its decisions are not its favourite one.
+- `--opponent random` or `idle`: team 2 is not the network. It plays itself by default.
+
+`logs.json` shows, at each of the network's decisions, what it thought: its value estimate, the entropy, the probability of the action it took and its three likeliest actions.
+
+This project depends on two other projects, a backend (leekwars-evolve) and a frontend (leekwars-front-local), both are meant to serve & visualize locally generated fights.
+
+Those might not work, and in the future, we need to have them versionned properly.
