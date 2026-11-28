@@ -164,6 +164,13 @@ int leekrl_vec_reset(leekrl_vec *vec);
 int leekrl_vec_step(leekrl_vec *vec, const int32_t *actions);
 const char *leekrl_vec_error(const leekrl_vec *vec);
 
+/*
+ * Decisions of a classic AI (see leekrl/scripted.h) of a level, 1 or 2, for the
+ * environments whose rows are set: written in actions, turned like the legal ones. The
+ * others are left alone. Measures, never trains.
+ */
+int leekrl_vec_scripted(leekrl_vec *vec, int level, const uint8_t *rows, int32_t *actions);
+
 /* Records the fights that start in an environment from now on, or stops. Recorded
  * fights are a little slower. 0 if the index is wrong. */
 int leekrl_vec_record(leekrl_vec *vec, int index, int on);

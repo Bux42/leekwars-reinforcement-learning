@@ -227,6 +227,36 @@ class PythonTests(unittest.TestCase):
                 np.testing.assert_array_equal(env.floats, other.floats)
         self.assertGreater(own, 0)
 
+    def test_classic_ais(self):
+        """Classic AIs choose legal actions, the same ones each time, and beat idle."""
+        def play(level, seed):
+            choices, wins = [], 0
+            with VecEnv(16, threads=4, seed=seed, sight=True) as env:
+                env.reset()
+                for _ in range(400):
+                    rows = np.flatnonzero(env.team == 0)
+                    actions = np.zeros(16, np.int64)            # idle: ends its turns
+                    if len(rows):
+                        picked = env.scripted(level, rows)
+                        legal = env.legal()
+                        for row, action in zip(rows, picked):
+                            self.assertTrue(legal[row, action])
+                        actions[rows] = picked
+                        choices += picked.tolist()
+                    env.step(actions)
+                    over = env.done == 1
+                    wins += int((env.episode[over, EPISODE_FIELDS.index("winner")] == 0).sum())
+            return choices, wins
+        for level in (1, 2):
+            choices, wins = play(level, 3)
+            self.assertEqual(choices, play(level, 3)[0])
+            self.assertGreater(wins, 0)
+            self.assertGreater(len(set(choices)), 10)
+        with VecEnv(2, threads=1, seed=1) as env:
+            env.reset()
+            with self.assertRaises(RuntimeError):
+                env._check(env._lib.leekrl_vec_scripted(env._vec, 3, None, None))
+
     def test_records(self):
         """Recorded fights are the same, and their reports hold every action."""
         random = np.random.default_rng(2)

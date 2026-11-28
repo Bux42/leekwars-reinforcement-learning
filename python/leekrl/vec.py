@@ -170,6 +170,18 @@ class VecEnv:
         self._check(self._lib.leekrl_vec_step(
             self._vec, actions.ctypes.data_as(ctypes.POINTER(ctypes.c_int32))))
 
+    def scripted(self, level, rows):
+        """Actions of a classic AI of a level, 1 or 2, for some environments: see
+        leekrl/scripted.h. To measure agents, never to train them."""
+        self._open()
+        wanted = np.zeros(self.envs, np.uint8)
+        wanted[rows] = 1
+        actions = np.full(self.envs, WAIT, np.int32)
+        self._check(self._lib.leekrl_vec_scripted(
+            self._vec, int(level), wanted.ctypes.data_as(ctypes.POINTER(ctypes.c_uint8)),
+            actions.ctypes.data_as(ctypes.POINTER(ctypes.c_int32))))
+        return actions[rows].astype(np.int64)
+
     def record(self, rows, on=True):
         """Record the fights that start in some environments from now on, or stop."""
         self._open()

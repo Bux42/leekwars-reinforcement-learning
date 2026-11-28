@@ -78,7 +78,8 @@ class Config:
     deterministic: bool = False
     eval_every: int = 100          # updates between evaluations, 0 to disable
     eval_fights: int = 200
-    # Separated by commas: idle, random, or networks that do not learn, as run:update
+    # Separated by commas: idle, random, level1 and level2 (classic AIs, see
+    # leekrl/scripted.h), or networks that do not learn, as run:update
     # (runs/<run>/checkpoint_<update>.pt) or a checkpoint's path.
     eval_opponents: str = "idle"
     save_every: int = 50
@@ -150,9 +151,12 @@ def random_actions(env, rows, generator):
 
 
 def scripted(opponent, env, rows, generator):
-    """Actions of an opponent that does not learn: random, or idle (ends its turns)."""
+    """Actions of an opponent that does not learn: random, idle (ends its turns), or a
+    classic AI, level1 or level2."""
     if opponent == "random":
         return random_actions(env, rows, generator)
+    if opponent in ("level1", "level2"):
+        return env.scripted(int(opponent[-1]), rows)
     return np.zeros(len(rows), np.int64)
 
 
@@ -292,7 +296,7 @@ def evaluate(model, config, known, fights, seed, opponents=("random",), greedy=F
              "turns": float(turns[faced == i].mean())} for i in range(len(opponents))]
 
 
-SCRIPTED = ("idle", "random")
+SCRIPTED = ("idle", "random", "level1", "level2")
 
 
 def reference_path(name):
@@ -530,7 +534,7 @@ def parse(arguments=None):
         parser.error("--layers must be at least 1")
     for name in filter(None, config.eval_opponents.split(",")):
         if name not in SCRIPTED and not reference_path(name).is_file():
-            parser.error(f"--eval-opponents: {name!r} is neither idle, random, nor a "
+            parser.error(f"--eval-opponents: {name!r} is neither idle, random, level1, level2, nor a "
                          "checkpoint (run:update or a path)")
     if config.map not in ("sum", "grid"):
         parser.error("--map must be sum or grid")

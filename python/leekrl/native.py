@@ -86,6 +86,7 @@ def _declare(library):
         "leekrl_vec_step": (c_int, [c_void_p, POINTER(c_int32)]),
         "leekrl_vec_error": (c_char_p, [c_void_p]),
         "leekrl_vec_record": (c_int, [c_void_p, c_int, c_int]),
+        "leekrl_vec_scripted": (c_int, [c_void_p, c_int, POINTER(c_uint8), POINTER(c_int32)]),
         "leekrl_vec_recorded_actions": (c_int, [c_void_p, c_int]),
         "leekrl_vec_report": (c_char_p, [c_void_p, c_int, POINTER(c_int)]),
         "leekrl_build_base": (c_int, [c_int]),

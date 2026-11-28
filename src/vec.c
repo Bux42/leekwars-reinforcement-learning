@@ -3,6 +3,7 @@
 #include "leekrl/actions.h"
 #include "leekrl/plant_ai.h"
 #include "leekrl/record.h"
+#include "leekrl/scripted.h"
 #include "leekrl/rules.h"
 #include "leekrl/symmetry.h"
 #include "leekrl/threads.h"
@@ -90,6 +91,10 @@ struct leekrl_vec {
     double total_weight;
     int n_known;
     const int32_t *chosen;
+    /* The call of the classic AIs under way. */
+    int scripted_level;
+    const uint8_t *scripted_rows;
+    int32_t *scripted_actions;
     int ready;
     char error[256];
 };
@@ -481,6 +486,36 @@ static void step_task(void *context, int index)
     advance(env);
 }
 
+/* ---- Classic AIs ---------------------------------------------------------- */
+
+static void scripted_task(void *context, int index)
+{
+    leekrl_vec *vec = context;
+    environment *env = vec->envs[index];
+    LwEntity *actor = lw_fight_step_current(&env->fight);
+    int16_t legal[MAX_ACTIONS];
+    char detail[128];
+    uint64_t seed;
+    long chosen;
+    int k;
+    if (!vec->scripted_rows[index] || env->error[0]) return;
+    if (!actor) {
+        fail(env, "no decision for the classic AI", NULL);
+        return;
+    }
+    for (k = 0; k < env->n_list; ++k) legal[k] = vec->original[env->symmetry][env->list[k]];
+    /* Random numbers of the copies: drawn from the fight and the number of decisions. */
+    seed = (uint64_t)env->fight_seed * UINT64_C(0x100000001B3) +
+           (uint64_t)(env->decisions[0] + env->decisions[1]);
+    chosen = leekrl_scripted_choose(vec->catalog, vec->scripted_level, &env->fight, actor, legal,
+                                    env->n_list, draw(&seed), detail, sizeof(detail));
+    if (chosen < 0) {
+        fail(env, "classic AI", detail);
+        return;
+    }
+    vec->scripted_actions[index] = vec->turned[env->symmetry][chosen];
+}
+
 /* ---- Public functions -------------------------------------------------- */
 
 static int run(leekrl_vec *vec, leekrl_task task)
@@ -528,6 +563,27 @@ int leekrl_vec_step(leekrl_vec *vec, const int32_t *actions)
 }
 
 const char *leekrl_vec_error(const leekrl_vec *vec) { return vec ? vec->error : ""; }
+
+int leekrl_vec_scripted(leekrl_vec *vec, int level, const uint8_t *rows, int32_t *actions)
+{
+    int i;
+    if (!vec || !rows || !actions || level < 1 || level > LEEKRL_SCRIPTED_LEVELS) return 0;
+    if (!vec->ready) {
+        if (!vec->error[0]) snprintf(vec->error, sizeof(vec->error), "not reset");
+        return 0;
+    }
+    vec->scripted_level = level;
+    vec->scripted_rows = rows;
+    vec->scripted_actions = actions;
+    leekrl_threads_run(vec->threads, scripted_task, vec, vec->options.envs);
+    for (i = 0; i < vec->options.envs; ++i)
+        if (vec->envs[i]->error[0]) {
+            snprintf(vec->error, sizeof(vec->error), "%s", vec->envs[i]->error);
+            vec->ready = 0;
+            return 0;
+        }
+    return 1;
+}
 
 int leekrl_vec_record(leekrl_vec *vec, int index, int on)
 {
