@@ -506,7 +506,7 @@
         "remission",
         "regeneration",
         "steroid",
-        "cure",
+        "antidote",
         "liberation",
         "protein",
         "leather_boots",
@@ -515,6 +515,62 @@
         "stalactite",
         "lightning",
         "manumission"
+      ]
+    },
+    {
+      "name": "ninja_poison",
+      "weight": 1.0,
+      "characteristics": {
+        "life": 3310,
+        "magic": 765,
+        "strength": 0,
+        "frequency": 150,
+        "wisdom": 400,
+        "cores": 8,
+        "agility": 100,
+        "ram": 25,
+        "resistance": 310,
+        "mp": 5,
+        "science": 90,
+        "tp": 26
+      },
+      "components": [
+        "motherboard2",
+        "motherboard3",
+        "ram3",
+        "quince",
+        "hylocereus",
+        "ssd",
+        "chiyembekezo",
+        "hokajin"
+      ],
+      "weapons": ["flame_thrower", "gazor", "double_gun", "revoked_m_laser"],
+      "chips": [
+        "adrenaline",
+        "inversion",
+        "teleportation",
+        "jump",
+        "grapple",
+        "repotting",
+        "boxing_glove",
+        "tactician_bulb",
+        "serum",
+        "knowledge",
+        "elevation",
+        "remission",
+        "regeneration",
+        "cure",
+        "liberation",
+        "leather_boots",
+        "fortress",
+        "wall",
+        "plague",
+        "toxin",
+        "manumission",
+        "superinfection",
+        "covid",
+        "wizardry",
+        "arsenic"
       ]
     }
   ]
