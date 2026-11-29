@@ -147,7 +147,14 @@ static void stop_fight(environment *env)
 static int choose_build(environment *env, int team, leekrl_build *build)
 {
     leekrl_vec *vec = env->vec;
+    int fixed = vec->options.known_sides[team];
     env->known[team] = 0;
+    if (fixed) {
+        if (fixed < 0 || fixed > vec->n_known) return 0;
+        *build = vec->known[fixed - 1];
+        env->known[team] = fixed;
+        return 1;
+    }
     if (vec->n_known && draw_unit(&env->rng) < vec->options.known_probability) {
         double pick = draw_unit(&env->rng) * vec->total_weight;
         int i = 0;
@@ -157,6 +164,12 @@ static int choose_build(environment *env, int team, leekrl_build *build)
         return 1;
     }
     return leekrl_build_random(vec->pool, &vec->options.builds, &env->rng, build);
+}
+
+static int vec_known_sides_wrong(const environment *env, int team)
+{
+    int fixed = env->vec->options.known_sides[team];
+    return fixed < 0 || fixed > env->vec->n_known;
 }
 
 static LwEntity *leek_of(environment *env, int team)
@@ -174,7 +187,9 @@ static int start_fight(environment *env)
     leekrl_build builds[2];
     int team;
     for (team = 0; team < 2; ++team)
-        if (!choose_build(env, team, &builds[team])) return fail(env, "no random build", NULL);
+        if (!choose_build(env, team, &builds[team]))
+            return fail(env, vec_known_sides_wrong(env, team) ? "no such known build" :
+                        "no random build", NULL);
     env->redrawn = 0;
     for (;;) {
         LwEntity *a, *b;

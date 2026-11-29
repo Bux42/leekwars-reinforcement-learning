@@ -462,6 +462,60 @@
         "serum",
         "manumission"
       ]
+    },
+    {
+      "name": "ninja_strenght",
+      "weight": 1.0,
+      "characteristics": {
+        "life": 3040,
+        "magic": 0,
+        "strength": 750,
+        "frequency": 170,
+        "wisdom": 410,
+        "cores": 8,
+        "agility": 0,
+        "ram": 23,
+        "resistance": 360,
+        "mp": 6,
+        "science": 90,
+        "tp": 27
+      },
+      "components": [
+        "motherboard2",
+        "motherboard3",
+        "ram3",
+        "quince",
+        "soursop",
+        "ssd",
+        "chestnut",
+        "obsidian_plate"
+      ],
+      "weapons": ["enhanced_lightninger", "katana", "heavy_sword", "sun_spear"],
+      "chips": [
+        "adrenaline",
+        "inversion",
+        "teleportation",
+        "jump",
+        "grapple",
+        "repotting",
+        "boxing_glove",
+        "tactician_bulb",
+        "serum",
+        "knowledge",
+        "elevation",
+        "remission",
+        "regeneration",
+        "steroid",
+        "cure",
+        "liberation",
+        "protein",
+        "leather_boots",
+        "fortress",
+        "wall",
+        "stalactite",
+        "lightning",
+        "manumission"
+      ]
     }
   ]
 }

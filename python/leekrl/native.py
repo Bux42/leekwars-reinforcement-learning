@@ -32,7 +32,8 @@ class RewardOptions(Structure):
 
 class VecOptions(Structure):
     _fields_ = [("envs", c_int), ("threads", c_int), ("seed", c_uint64),
-                ("known_probability", c_double), ("skip_forced", c_int),
+                ("known_probability", c_double), ("known_sides", c_int * 2),
+                ("skip_forced", c_int),
                 ("trim", c_int), ("face_enemy", c_int), ("repeat_moves", c_int),
                 ("sight", c_int),
                 ("builds", BuildOptions), ("rewards", RewardOptions)]

@@ -276,6 +276,9 @@ def main():
     parser.add_argument("--greedy", action="store_true",
                         help="the network takes its likeliest action instead of sampling")
     parser.add_argument("--known-probability", type=float, default=0.02)
+    parser.add_argument("--builds", metavar="NAMES",
+                        help="known builds, separated by commas: one for both sides, two for "
+                             "agent 1 then agent 2, more for each side to draw among them")
     parser.add_argument("--trim", choices=TRIMS,
                         help="casts masked, as in training by default")
     parser.add_argument("--out", help="runs/peek.html, or next to the checkpoint")
@@ -298,7 +301,19 @@ def main():
     settings["known_probability"] = options.known_probability
     if options.trim:
         settings["trim"] = options.trim
-    fights = record(model, options.fights, options.seed, load_known_builds(),
+    known = load_known_builds()
+    if options.builds:
+        wanted = [name.strip() for name in options.builds.split(",") if name.strip()]
+        missing = sorted(set(wanted) - {name for name, _, _ in known})
+        if missing:
+            parser.error(f"unknown builds: {', '.join(missing)}")
+        known = [build for build in known if build[0] in wanted]
+        settings["known_probability"] = 1.0
+        names = [name for name, _, _ in known]
+        if len(wanted) <= 2:
+            # Team 0 is agent 1.
+            settings["known_sides"] = (names.index(wanted[0]), names.index(wanted[-1]))
+    fights = record(model, options.fights, options.seed, known,
                     options.opponent, report=bool(options.viewer), greedy=options.greedy,
                     **settings)
     mode = ", greedy" if options.greedy else ""

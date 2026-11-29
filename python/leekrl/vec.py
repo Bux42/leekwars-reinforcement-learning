@@ -76,7 +76,7 @@ class VecEnv:
     def __init__(self, envs, threads=None, seed=0, known_builds=(), known_probability=None,
                  skip_forced=None, trim=None, face_enemy=None, repeat_moves=None, skew=None,
                  stat_weights=None, rewards=None, dense_map=False, sight=False,
-                 allocate=np.zeros):
+                 known_sides=None, allocate=np.zeros):
         self._lib = library()
         self._vec = None
         layout = self._lib.layout
@@ -101,6 +101,14 @@ class VecEnv:
                             ("repeat_moves", repeat_moves), ("sight", sight)):
             if value is not None:
                 setattr(options, name, value)
+        if known_sides is not None:
+            # Positions in known_builds, one per team, or None to draw.
+            if len(known_sides) != 2 or any(
+                    side is not None and not 0 <= side < len(known_builds)
+                    for side in known_sides):
+                raise ValueError(f"known_sides must be 2 positions in known_builds or None, "
+                                 f"not {known_sides!r}")
+            options.known_sides[:] = [0 if side is None else side + 1 for side in known_sides]
         if skew is not None:
             options.builds.skew = skew
         for stat, weight in (stat_weights or {}).items():

@@ -346,6 +346,30 @@ class PythonTests(unittest.TestCase):
             known = env.episode[env.done == 1][:, 8:10]
             self.assertTrue(((known >= 1) & (known <= len(builds))).all())
 
+    def test_known_sides(self):
+        """A known build fixed for each team, or drawn for one of them."""
+        builds = load_known_builds(ROOT / "builds" / "known_builds.example.json")
+        builds += load_known_builds()
+        last = len(builds) - 1
+        with VecEnv(8, seed=2, known_builds=builds, known_sides=(last, 0)) as env:
+            env.reset()
+            for _ in range(3):
+                while not env.done.any():
+                    env.step(np.zeros(8, np.int32))
+                known = env.episode[env.done == 1][:, 8:10]
+                self.assertTrue((known == [last + 1, 1]).all())
+                env.step(np.zeros(8, np.int32))
+        with VecEnv(8, seed=2, known_builds=builds, known_probability=0,
+                    known_sides=(None, 1)) as env:
+            env.reset()
+            while not env.done.any():
+                env.step(np.zeros(8, np.int32))
+            known = env.episode[env.done == 1][:, 8:10]
+            self.assertTrue(((known[:, 0] == 0) & (known[:, 1] == 2)).all())
+        for wrong in ((0,), (0, len(builds)), (-1, 0)):
+            with self.assertRaises(ValueError):
+                VecEnv(1, known_builds=builds, known_sides=wrong)
+
     def test_wrong_known_builds(self):
         source = json.loads((ROOT / "builds" / "known_builds.example.json").read_text("utf8"))
 

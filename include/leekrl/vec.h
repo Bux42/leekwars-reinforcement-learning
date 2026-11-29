@@ -31,6 +31,7 @@ typedef struct {
     int threads;              /* the calling thread included */
     uint64_t seed;
     double known_probability; /* chance of a known build, for each side alone */
+    int known_sides[2];       /* for each team, a known build + 1 that it always plays, or 0 */
     int skip_forced;          /* end turns that have no other legal action */
     leekrl_trim trim;         /* casts that are not legal actions */
     int face_enemy;           /* turn the world around the acting entity */
