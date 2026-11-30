@@ -181,10 +181,10 @@ def record(model, fights, seed, known=(), opponent="self", max_decisions=3000, r
                     elif search[team] is not None and not (opponent != "self" and team == 1):
                         turned = int(search[team].choose(env, np.array([0]), generator)[0])
                         position = int(np.flatnonzero(actions == turned)[0])
-                        root = search[team].roots[0].root
-                        order = np.argsort(root.visits, kind="stable")[::-1][:5]
+                        root_actions, root_visits = search[team].root(0)
+                        order = np.argsort(root_visits, kind="stable")[::-1][:5]
                         searched = {"simulations": search[team].simulations,
-                                    "visits": [[int(root.actions[k]), int(root.visits[k])]
+                                    "visits": [[int(root_actions[k]), int(root_visits[k])]
                                                for k in order]}
                     elif opponent == "random" and team == 1:
                         position = int(torch.randint(len(actions), (1,), generator=generator))

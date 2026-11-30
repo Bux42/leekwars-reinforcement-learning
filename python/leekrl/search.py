@@ -20,62 +20,24 @@ there; the value of where it stopped counts, and the tree does not grow.
 
 Fights are taken as zero-sum: a win is +1, a loss -1, a draw 0. After the simulations, the
 most visited action is played.
+
+The trees live in C (include/leekrl/search.h); the network and the copies of fights here.
 """
 
-import math
+import ctypes
 
 import numpy as np
 import torch
 
+from .native import library
 from .vec import BRANCH_STATUSES
-
-
-class Node:
-    """What is known of a decision. Children's figures are kept up to date as values come
-    back, so that going down costs a few operations on arrays."""
-    __slots__ = ("team", "actions", "priors", "visits", "totals", "means", "bonus",
-                 "explore", "total", "children", "value")
-
-    def __init__(self, team, actions, priors, value, c, fpu):
-        self.team = team                    # deciding here
-        self.actions = actions              # catalog indices
-        self.priors = priors
-        self.value = value                  # of the network, for team 0
-        mine = value if team == 0 else -value
-        n = len(actions)
-        # Lists for what is updated one child at a time: much faster than array elements.
-        self.visits = [0] * n
-        self.totals = [0.0] * n             # sums of values, for the team deciding here
-        self.means = np.full(n, mine - fpu)  # for that team; unvisited: the node's - fpu
-        self.bonus = (c * priors).tolist()
-        self.explore = c * priors           # c x prior / (1 + visits)
-        self.total = 0
-        self.children = [None] * n
-
-    def add(self, i, value):
-        """A value for team 0 came back through child i."""
-        visits = self.visits[i] + 1
-        self.visits[i] = visits
-        total = self.totals[i] + (value if self.team == 0 else -value)
-        self.totals[i] = total
-        self.means[i] = total / visits
-        self.explore[i] = self.bonus[i] / (1 + visits)
-        self.total += 1
-
-
-class Tree:
-    __slots__ = ("root", "low", "high")
-
-    def __init__(self, root):
-        self.root = root
-        self.low, self.high = root.value, root.value
-
-    def seen(self, value):
-        self.low, self.high = min(self.low, value), max(self.high, value)
-
 
 DECISION, STOPPED, OVER = (BRANCH_STATUSES.index(name) for name in ("decision", "stopped",
                                                                       "over"))
+
+
+def pointer(array, kind):
+    return array.ctypes.data_as(ctypes.POINTER(kind))
 
 
 class Search:
@@ -87,100 +49,114 @@ class Search:
         self.model, self.simulations, self.c, self.fpu = model, simulations, c, fpu
         self.settings = model.settings
         self.device = next(model.parameters()).device
+        self._lib = library()
+        self._trees = self._lib.leekrl_search_create()
+        if not self._trees:
+            raise MemoryError("cannot create the trees of a search")
+
+    def __del__(self):
+        if getattr(self, "_trees", None):
+            self._lib.leekrl_search_destroy(self._trees)
+            self._trees = None
 
     def parameters(self):
         return self.model.parameters()
 
-    def evaluate(self, env, rows=None):
-        """Priors (catalog indices and probabilities, per row) and values for team 0."""
+    def evaluate(self, env, rows, original):
+        """For some rows: teams, values for team 0, numbers of legal actions, then those
+        actions (catalog indices) and their priors, one row after the other."""
         from .train import inputs
         with torch.no_grad():
             seen = inputs(env, self.device, rows)
             distribution, value = self.model(seen)
-        probs = distribution.probs.float().cpu().numpy()
-        value = value.float().cpu().numpy()
         legal = seen.legal
-        starts = legal.starts.numpy()
-        sizes = legal.sizes.numpy()
-        actions = legal.actions.cpu().numpy()
-        original = env.original_actions() if hasattr(env, "original_actions") else \
-            self.original
-        rows = np.arange(len(sizes)) if rows is None else rows
-        result = []
-        for k, row in enumerate(rows):
-            part = slice(starts[k], starts[k] + sizes[k])
-            team = int(env.team[row])
-            result.append((team, original[env.symmetry[row]][actions[part]], probs[part],
-                           float(value[k]) if team == 0 else -float(value[k])))
-        return result
+        counts = legal.sizes.numpy().astype(np.int32)
+        teams = env.team[rows].astype(np.int32)
+        values = value.double().cpu().numpy()
+        values = np.where(teams == 0, values, -values)
+        symmetries = np.repeat(env.symmetry[rows], counts)
+        actions = original[symmetries, legal.actions.cpu().numpy()].astype(np.int32)
+        priors = distribution.probs.float().cpu().numpy()
+        return teams, values, counts, actions, priors
 
     def choose(self, env, rows, generator):
-        """Actions of the environments' rows, as in their legal lists. The trees stay in
-        roots until the next call."""
-        self.original = env.original_actions()
-        roots = [Tree(Node(*evaluated, self.c, self.fpu))
-                 for evaluated in self.evaluate(env, rows)]
-        seeds = torch.randint(1, 2 ** 62, (self.simulations, len(rows)), generator=generator,
-                              dtype=torch.int64).numpy()
+        """Actions of the environments' rows, as in their legal lists. The trees stay until
+        the next call (see root)."""
+        lib, trees = self._lib, self._trees
+        rows = np.asarray(rows)
+        n = len(rows)
+        original = env.original_actions()
+        teams, values, counts, actions, priors = self.evaluate(env, rows, original)
+        if not lib.leekrl_search_start(trees, n, self.c, self.fpu,
+                                       pointer(teams, ctypes.c_int32),
+                                       pointer(values, ctypes.c_double),
+                                       pointer(counts, ctypes.c_int32),
+                                       pointer(actions, ctypes.c_int32),
+                                       pointer(priors, ctypes.c_float)):
+            raise MemoryError("cannot start the trees of a search")
+        seeds = torch.randint(1, 2 ** 62, (self.simulations, n), generator=generator,
+                              dtype=torch.int64).numpy().astype(np.uint64)
+        starts = np.zeros(n + 1, np.int32)
+        capacity = n * (self.simulations + 2)
+        paths = np.zeros(capacity, np.int32)
         for simulation in range(self.simulations):
-            paths, leaves = [], []
-            for tree in roots:
-                path, steps = self.descend(tree)
-                paths.append([int(node.actions[i]) for node, i in steps])
-                leaves.append(steps)
-            branches = env.branch(np.asarray(rows), paths, seeds[simulation].astype(np.uint64))
-            values = np.zeros(len(rows))
-            decided = np.flatnonzero(branches.status[:len(rows)] != OVER)
-            evaluated = self.evaluate(branches, decided) if len(decided) else []
-            found = dict(zip(decided.tolist(), evaluated))
-            for k, (tree, steps) in enumerate(zip(roots, leaves)):
-                status = int(branches.status[k])
-                if status == OVER:
-                    winner = int(branches.winner[k])
-                    values[k] = 0.0 if winner < 0 else (1.0 if winner == 0 else -1.0)
-                else:
-                    team, actions, priors, value = found[k]
-                    values[k] = value
-                    if status == DECISION and steps:
-                        node, i = steps[-1]
-                        node.children[i] = Node(team, actions, priors, value, self.c,
-                                                self.fpu)
-                self.backup(tree, steps, values[k])
-        self.roots = roots
-        result = np.zeros(len(rows), np.int64)
-        turned = self.turned(env)
-        for k, (tree, row) in enumerate(zip(roots, rows)):
-            root = tree.root
-            best = max(range(len(root.actions)),
-                       key=lambda i: (root.visits[i], root.priors[i]))
-            result[k] = turned[env.symmetry[row]][root.actions[best]]
-        return result
+            length = lib.leekrl_search_select(trees, pointer(starts, ctypes.c_int32),
+                                              pointer(paths, ctypes.c_int32), capacity)
+            if length < 0:
+                raise MemoryError("the paths of a search do not fit")
+            branches = env.branch_flat(rows, starts, paths[:length], seeds[simulation])
+            status = branches.status[:n]
+            values = np.zeros(n)
+            over = status == OVER
+            winners = branches.winner[:n]
+            values[over] = np.where(winners[over] < 0, 0.0,
+                                    np.where(winners[over] == 0, 1.0, -1.0))
+            decided = np.flatnonzero(~over)
+            grow = np.zeros(n, np.uint8)
+            new_teams, new_counts = np.zeros(n, np.int32), np.zeros(n, np.int32)
+            actions, priors = np.zeros(1, np.int32), np.zeros(1, np.float32)
+            if len(decided):
+                teams, found, counts, actions, priors = self.evaluate(branches, decided,
+                                                                      original)
+                values[decided] = found
+                # Only decisions reached by the whole path grow the trees.
+                growing = status[decided] == DECISION
+                grow[decided[growing]] = 1
+                new_teams[decided] = teams
+                new_counts[decided] = np.where(growing, counts, 0)
+                keep = np.repeat(growing, counts)
+                actions = np.ascontiguousarray(actions[keep])
+                priors = np.ascontiguousarray(priors[keep])
+                if not len(actions):
+                    actions, priors = np.zeros(1, np.int32), np.zeros(1, np.float32)
+            if not lib.leekrl_search_update(trees, pointer(grow, ctypes.c_uint8),
+                                            pointer(new_teams, ctypes.c_int32),
+                                            pointer(values, ctypes.c_double),
+                                            pointer(new_counts, ctypes.c_int32),
+                                            pointer(actions, ctypes.c_int32),
+                                            pointer(priors, ctypes.c_float)):
+                raise MemoryError("cannot grow the trees of a search")
+        best = np.zeros(n, np.int32)
+        lib.leekrl_search_best(trees, pointer(best, ctypes.c_int32))
+        return self.turned(env)[env.symmetry[rows], best].astype(np.int64)
+
+    def root(self, tree):
+        """Actions (catalog indices) and visits of the root of a tree of the last choice."""
+        capacity = 1 << 15
+        actions, visits = np.zeros(capacity, np.int32), np.zeros(capacity, np.int32)
+        count = self._lib.leekrl_search_root(self._trees, tree,
+                                             pointer(actions, ctypes.c_int32),
+                                             pointer(visits, ctypes.c_int32), capacity)
+        if count < 0:
+            raise IndexError(f"no tree {tree}")
+        return actions[:count], visits[:count]
 
     def turned(self, env):
-        original = env.original_actions()
-        table = np.zeros_like(original)
-        for symmetry in range(len(original)):
-            table[symmetry][original[symmetry]] = np.arange(original.shape[1])
-        return table
-
-    def descend(self, tree):
-        """The path to a child that does not exist yet: (node, child) pairs.
-
-        Normalizing means to [0, 1] shifts all the scores of a node alike, which does not
-        change the best: only the scale counts."""
-        node, steps = tree.root, []
-        span = tree.high - tree.low
-        scale = 1.0 / span if span > 1e-9 else 0.0
-        while True:
-            explore = math.sqrt(node.total + 1) * node.explore
-            i = int((node.means * scale + explore).argmax() if scale else explore.argmax())
-            steps.append((node, i))
-            child = node.children[i]
-            if child is None:
-                return steps[-1][0], steps
-            node = child
-
-    def backup(self, tree, steps, value):
-        for node, i in steps:
-            node.add(i, value)
-        tree.seen(value)
+        """(8, actions): the index in legal lists of each catalog action, by symmetry."""
+        if getattr(self, "_turned", None) is None:
+            original = env.original_actions()
+            table = np.zeros_like(original)
+            for symmetry in range(len(original)):
+                table[symmetry][original[symmetry]] = np.arange(original.shape[1])
+            self._turned = table
+        return self._turned

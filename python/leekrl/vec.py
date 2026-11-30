@@ -226,20 +226,26 @@ class VecEnv:
         original_actions) on a copy of its fight with random numbers drawn from seeds[i] (0:
         the fight's own), then on until the next decision. Returns Branches, whose rows
         follow envs; status, steps and winner say how each went (see BRANCH_STATUSES)."""
+        n = len(envs)
+        lengths = np.fromiter((len(path) for path in paths), np.int64, n)
+        starts = np.zeros(n + 1, np.int32)
+        np.cumsum(lengths, out=starts[1:])
+        flat = (np.concatenate([np.asarray(path, np.int32) for path in paths]) if n and
+                starts[-1] else np.zeros(1, np.int32))
+        return self.branch_flat(envs, starts, flat, seeds)
+
+    def branch_flat(self, envs, starts, flat, seeds):
+        """branch, with the paths one after the other: path i is flat[starts[i]:starts[i+1]]."""
         self._open()
         n = len(envs)
         if self._branches is None or self._branches.capacity < n:
             self._branches = Branches(self, max(n, 64))
         result = self._branches
         result.envs = n
-        lengths = np.fromiter((len(path) for path in paths), np.int64, n)
-        starts = np.zeros(n + 1, np.int32)
-        np.cumsum(lengths, out=starts[1:])
-        flat = (np.concatenate([np.asarray(path, np.int32) for path in paths]) if n and
-                starts[-1] else np.zeros(1, np.int32))
+        starts = np.ascontiguousarray(starts, np.int32)
+        flat = np.ascontiguousarray(flat if len(flat) else np.zeros(1), np.int32)
         envs = np.ascontiguousarray(envs, np.int32)
         seeds = np.ascontiguousarray(seeds, np.uint64)
-        flat = np.ascontiguousarray(flat, np.int32)
         pointer = lambda array, kind: array.ctypes.data_as(ctypes.POINTER(kind))
         self._check(self._lib.leekrl_vec_branch(
             self._vec, n, pointer(envs, ctypes.c_int32), pointer(starts, ctypes.c_int32),

@@ -298,6 +298,69 @@ class PythonTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "no such environment"):
                 env.branch([9], [[]], np.zeros(1, np.uint64))
 
+    def test_search_trees(self):
+        """The trees of searches: the likeliest first, values for each team with its sign,
+        growth at the end of paths, the most visited chosen."""
+        import ctypes
+        from leekrl.native import library
+        from leekrl.search import pointer
+        lib = library()
+        trees = lib.leekrl_search_create()
+        i32, f64, f32 = ctypes.c_int32, ctypes.c_double, ctypes.c_float
+        try:
+            # One tree: team 0 decides among actions 7, 8, 9.
+            ok = lib.leekrl_search_start(
+                trees, 1, 1.5, 0.1, pointer(np.array([0], np.int32), i32),
+                pointer(np.array([0.0]), f64), pointer(np.array([3], np.int32), i32),
+                pointer(np.array([7, 8, 9], np.int32), i32),
+                pointer(np.array([0.2, 0.7, 0.1], np.float32), f32))
+            self.assertTrue(ok)
+            starts, paths = np.zeros(2, np.int32), np.zeros(64, np.int32)
+            select = lambda: list(paths[:lib.leekrl_search_select(
+                trees, pointer(starts, i32), pointer(paths, i32), 64)])
+            def update(value, grow=0, team=0, actions=(), priors=()):
+                actions = np.array(list(actions) or [0], np.int32)
+                priors = np.array(list(priors) or [0], np.float32)
+                self.assertTrue(lib.leekrl_search_update(
+                    trees, pointer(np.array([grow], np.uint8), ctypes.c_uint8),
+                    pointer(np.array([team], np.int32), i32), pointer(np.array([value]), f64),
+                    pointer(np.array([len(actions) if grow else 0], np.int32), i32),
+                    pointer(actions, i32), pointer(priors, f32)))
+            self.assertEqual(select(), [8])                  # the likeliest
+            # After 8, team 1 decides among 4 and 5, with a value of -0.5 for team 0.
+            update(-0.5, grow=1, team=1, actions=(4, 5), priors=(0.9, 0.1))
+            self.assertEqual(select(), [7])                  # 8 looked bad for team 0
+            update(0.3)
+            self.assertEqual(select(), [7])
+            update(0.4)
+            # Values met span -0.5 to 0.4: 7 scores 0.35 / 0.9 + 2 x 1.5 x 0.2 / 3 = 0.589,
+            # 8 -0.5 / 0.9 + 2 x 1.5 x 0.7 / 2 = 0.494, 9 (0 - 0.1) / 0.9 + 2 x 0.15 = 0.189.
+            self.assertEqual(select(), [7])
+            update(0.0)
+            actions, visits = np.zeros(8, np.int32), np.zeros(8, np.int32)
+            count = lib.leekrl_search_root(trees, 0, pointer(actions, i32),
+                                           pointer(visits, i32), 8)
+            self.assertEqual(count, 3)
+            self.assertEqual(dict(zip(actions[:3], visits[:3])), {7: 3, 8: 1, 9: 0})
+            best = np.zeros(1, np.int32)
+            lib.leekrl_search_best(trees, pointer(best, i32))
+            self.assertEqual(best[0], 7)                      # the most visited
+            self.assertEqual(lib.leekrl_search_root(trees, 1, pointer(actions, i32),
+                                                    pointer(visits, i32), 8), -1)
+            # Paths go on into the other team's decisions, its likeliest first.
+            self.assertTrue(lib.leekrl_search_start(
+                trees, 1, 1.5, 0.1, pointer(np.array([0], np.int32), i32),
+                pointer(np.array([0.0]), f64), pointer(np.array([1], np.int32), i32),
+                pointer(np.array([1], np.int32), i32),
+                pointer(np.array([1.0], np.float32), f32)))
+            self.assertEqual(select(), [1])
+            update(0.5, grow=1, team=1, actions=(2, 3), priors=(0.3, 0.7))
+            self.assertEqual(select(), [1, 3])
+            update(0.5)
+            self.assertEqual(select(), [1, 3])
+        finally:
+            lib.leekrl_search_destroy(trees)
+
     def test_records(self):
         """Recorded fights are the same, and their reports hold every action."""
         random = np.random.default_rng(2)
