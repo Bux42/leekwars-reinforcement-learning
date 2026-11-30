@@ -115,7 +115,8 @@ class Search:
         return result
 
     def choose(self, env, rows, generator):
-        """Actions of the environments' rows, as in their legal lists."""
+        """Actions of the environments' rows, as in their legal lists. The trees stay in
+        roots until the next call."""
         self.original = env.original_actions()
         roots = [Tree(Node(*evaluated, self.c, self.fpu))
                  for evaluated in self.evaluate(env, rows)]
@@ -145,6 +146,7 @@ class Search:
                         node.children[i] = Node(team, actions, priors, value, self.c,
                                                 self.fpu)
                 self.backup(tree, steps, values[k])
+        self.roots = roots
         result = np.zeros(len(rows), np.int64)
         turned = self.turned(env)
         for k, (tree, row) in enumerate(zip(roots, rows)):

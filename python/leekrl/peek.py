@@ -10,6 +10,7 @@ back, to show the fight on a map that does not turn.
 """
 
 import argparse
+import copy
 import ctypes
 import json
 from pathlib import Path
@@ -146,9 +147,11 @@ def decode(floats, names, symmetry=0):
 
 
 def record(model, fights, seed, known=(), opponent="self", max_decisions=3000, report=False,
-           greedy=False, **settings):
+           greedy=False, search=(None, None), **settings):
     """Play fights, keeping every decision. opponent: self, random or idle (team 1). The
-    network samples its actions, as in training, or with greedy takes the likeliest.
+    network samples its actions, as in training, or with greedy takes the likeliest. A
+    team with a search (see search.py) in search plays what it chooses; its decisions
+    then also hold the visits of the most visited actions.
 
     With report, each fight also has the report of the fight viewer, and each decision the
     index of its first action there ("at")."""
@@ -172,8 +175,17 @@ def record(model, fights, seed, known=(), opponent="self", max_decisions=3000, r
                 shown = actions_of[symmetry][actions]
                 with torch.no_grad():
                     distribution, value = model(inputs(env, "cpu"))
+                    searched = None
                     if opponent == "idle" and team == 1:
                         position = 0
+                    elif search[team] is not None and not (opponent != "self" and team == 1):
+                        turned = int(search[team].choose(env, np.array([0]), generator)[0])
+                        position = int(np.flatnonzero(actions == turned)[0])
+                        root = search[team].roots[0].root
+                        order = np.argsort(root.visits, kind="stable")[::-1][:5]
+                        searched = {"simulations": search[team].simulations,
+                                    "visits": [[int(root.actions[k]), int(root.visits[k])]
+                                               for k in order]}
                     elif opponent == "random" and team == 1:
                         position = int(torch.randint(len(actions), (1,), generator=generator))
                     else:
@@ -194,6 +206,8 @@ def record(model, fights, seed, known=(), opponent="self", max_decisions=3000, r
                     "actions": shown.tolist(),
                     "probs": [round(float(p), 5) for p in distribution.probs],
                     "chosen": int(shown[position])})
+                if searched:
+                    decisions[-1]["search"] = searched
                 if report:
                     decisions[-1]["at"] = env.recorded_actions(0)
                 env.step(np.array([int(actions[position])]))
@@ -241,15 +255,24 @@ def write_viewer(output, fight, players):
         probs = decision["probs"]
         top = np.argsort(probs)[::-1][:3]
         chosen = decision["actions"].index(decision["chosen"])
-        messages.append((decision["at"], (
-            f"value {decision['value']:+.3f}, entropy {decision['entropy']:.2f}, "
-            f"{len(probs)} legal: {action_name(decision['chosen'], names, table)} "
-            f"p={probs[chosen]:.2f} | best: " +
-            ", ".join(f"{action_name(decision['actions'][k], names, table)} {probs[k]:.2f}"
-                      for k in top))))
+        network = (", ".join(f"{action_name(decision['actions'][k], names, table)} "
+                             f"{probs[k]:.2f}" for k in top))
+        text = (f"value {decision['value']:+.3f}, entropy {decision['entropy']:.2f}, "
+                f"{len(probs)} legal: {action_name(decision['chosen'], names, table)} "
+                f"p={probs[chosen]:.2f} | ")
+        searched = decision.get("search")
+        if searched:
+            visits = dict(searched["visits"])
+            text += (f"search {searched['simulations']}: "
+                     f"{visits.get(decision['chosen'], 0)} visits | most visited: " +
+                     ", ".join(f"{action_name(a, names, table)} {n}"
+                               for a, n in searched["visits"][:3]) +
+                     f" | network: {network}")
+        else:
+            text += f"best: {network}"
+        messages.append((decision["at"], text))
     document = viewer.fight_document(data, teams, int(end["winner"]), fight["seed"])
     return viewer.save(output, document, viewer.fight_logs(data, messages))
-    return result
 
 
 def write(path, fights, title):
@@ -273,6 +296,12 @@ def main():
     parser.add_argument("--fights", type=int, default=2)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--opponent", choices=("self", "random", "idle"), default="self")
+    parser.add_argument("--search1", type=int, default=0, metavar="SIMULATIONS",
+                        help="agent 1 searches before each decision (see search.py)")
+    parser.add_argument("--search2", type=int, default=0, metavar="SIMULATIONS",
+                        help="agent 2 searches before each decision")
+    parser.add_argument("--search-c", type=float, default=1.5,
+                        help="weight of the network's probabilities in searches")
     parser.add_argument("--greedy", action="store_true",
                         help="the network takes its likeliest action instead of sampling")
     parser.add_argument("--known-probability", type=float, default=0.02)
@@ -313,14 +342,28 @@ def main():
         if len(wanted) <= 2:
             # Team 0 is agent 1.
             settings["known_sides"] = (names.index(wanted[0]), names.index(wanted[-1]))
+    searches = [None, None]
+    if options.search1 or options.search2:
+        from .search import Search
+        # The search's network where it is fastest; peek's own stays on the CPU.
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        searcher = copy.deepcopy(model).to(device).eval()
+        searches = [Search(searcher, simulations=n, c=options.search_c) if n > 0 else None
+                    for n in (options.search1, options.search2)]
     fights = record(model, options.fights, options.seed, known,
                     options.opponent, report=bool(options.viewer), greedy=options.greedy,
+                    search=searches,
                     **settings)
     mode = ", greedy" if options.greedy else ""
+    for agent, n in ((1, options.search1), (2, options.search2)):
+        if n > 0:
+            mode += f", agent {agent} searching {n}"
     print(write(out, fights, f"{title}, against {options.opponent}{mode}"))
     if options.viewer:
         players = (("agent 1", "agent 2") if options.opponent == "self"
                    else ("agent", options.opponent))
+        players = tuple(player + (f" + search {n}" if n > 0 else "")
+                        for player, n in zip(players, (options.search1, options.search2)))
         for fight in fights:
             if fight["report"] is None:
                 print(f"fight {fight['seed']} did not end")
