@@ -31,16 +31,36 @@ from .vec import BRANCH_STATUSES
 
 
 class Node:
-    __slots__ = ("team", "actions", "priors", "visits", "totals", "children", "value")
+    """What is known of a decision. Children's figures are kept up to date as values come
+    back, so that going down costs a few operations on arrays."""
+    __slots__ = ("team", "actions", "priors", "visits", "totals", "means", "bonus",
+                 "explore", "total", "children", "value")
 
-    def __init__(self, team, actions, priors, value):
+    def __init__(self, team, actions, priors, value, c, fpu):
         self.team = team                    # deciding here
         self.actions = actions              # catalog indices
         self.priors = priors
-        self.visits = np.zeros(len(actions), np.int64)
-        self.totals = np.zeros(len(actions))  # sums of values for team 0
-        self.children = [None] * len(actions)
         self.value = value                  # of the network, for team 0
+        mine = value if team == 0 else -value
+        n = len(actions)
+        # Lists for what is updated one child at a time: much faster than array elements.
+        self.visits = [0] * n
+        self.totals = [0.0] * n             # sums of values, for the team deciding here
+        self.means = np.full(n, mine - fpu)  # for that team; unvisited: the node's - fpu
+        self.bonus = (c * priors).tolist()
+        self.explore = c * priors           # c x prior / (1 + visits)
+        self.total = 0
+        self.children = [None] * n
+
+    def add(self, i, value):
+        """A value for team 0 came back through child i."""
+        visits = self.visits[i] + 1
+        self.visits[i] = visits
+        total = self.totals[i] + (value if self.team == 0 else -value)
+        self.totals[i] = total
+        self.means[i] = total / visits
+        self.explore[i] = self.bonus[i] / (1 + visits)
+        self.total += 1
 
 
 class Tree:
@@ -97,9 +117,8 @@ class Search:
     def choose(self, env, rows, generator):
         """Actions of the environments' rows, as in their legal lists."""
         self.original = env.original_actions()
-        roots = [Tree(Node(*evaluated)) for evaluated in self.evaluate(env, rows)]
-        for tree in roots:
-            tree.root.visits[:] = 0
+        roots = [Tree(Node(*evaluated, self.c, self.fpu))
+                 for evaluated in self.evaluate(env, rows)]
         seeds = torch.randint(1, 2 ** 62, (self.simulations, len(rows)), generator=generator,
                               dtype=torch.int64).numpy()
         for simulation in range(self.simulations):
@@ -123,7 +142,8 @@ class Search:
                     values[k] = value
                     if status == DECISION and steps:
                         node, i = steps[-1]
-                        node.children[i] = Node(team, actions, priors, value)
+                        node.children[i] = Node(team, actions, priors, value, self.c,
+                                                self.fpu)
                 self.backup(tree, steps, values[k])
         result = np.zeros(len(rows), np.int64)
         turned = self.turned(env)
@@ -142,21 +162,16 @@ class Search:
         return table
 
     def descend(self, tree):
-        """The path to a child that does not exist yet: (node, child) pairs."""
+        """The path to a child that does not exist yet: (node, child) pairs.
+
+        Normalizing means to [0, 1] shifts all the scores of a node alike, which does not
+        change the best: only the scale counts."""
         node, steps = tree.root, []
         span = tree.high - tree.low
+        scale = 1.0 / span if span > 1e-9 else 0.0
         while True:
-            sign = 1.0 if node.team == 0 else -1.0
-            total = node.visits.sum()
-            mean = np.where(node.visits > 0, node.totals / np.maximum(node.visits, 1),
-                            node.value - sign * self.fpu)
-            q = sign * mean
-            if span > 1e-9:
-                q = (q - (sign * tree.low if sign > 0 else -tree.high)) / span
-            else:
-                q = np.full_like(q, 0.5)
-            scores = q + self.c * node.priors * math.sqrt(total + 1) / (1 + node.visits)
-            i = int(np.argmax(scores))
+            explore = math.sqrt(node.total + 1) * node.explore
+            i = int((node.means * scale + explore).argmax() if scale else explore.argmax())
             steps.append((node, i))
             child = node.children[i]
             if child is None:
@@ -165,6 +180,5 @@ class Search:
 
     def backup(self, tree, steps, value):
         for node, i in steps:
-            node.visits[i] += 1
-            node.totals[i] += value
+            node.add(i, value)
         tree.seen(value)
