@@ -56,6 +56,8 @@ class Config:
     mask_input: bool = True
     entities: str = "set"          # flat (in the floats, by slot) or set (one network each)
     map: str = "grid"              # sum (a vector per cell held) or grid (and convolutions)
+    grid_channels: int = 32        # of the grid's convolutions
+    grid_layers: int = 3
     # flat (one output per action), pair (item x cell), or target (a small network that
     # sees the situation, the item and the target cell)
     head: str = "target"
@@ -441,7 +443,8 @@ def train(config, folder=None):
                "known_names": env.known_names}
     model = Policy(env.actions, env.float_count, config.branch, config.hidden,
                    config.mask_input, config.head, config.layers, config.sight,
-                   config.entities, config.map).to(device)
+                   config.entities, config.map, config.grid_channels,
+                   config.grid_layers).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=config.learning_rate, eps=1e-5,
                                  fused=True)
     start = decisions = 0
@@ -450,6 +453,7 @@ def train(config, folder=None):
         data = torch.load(config.resume, map_location=device, weights_only=True)
         # What older ones do not say.
         settings = {"layers": 2, "sight": False, "entities": "flat", "map": "sum",
+                    "grid_channels": 32, "grid_layers": 3,
                     **data["settings"]}
         if data["data_hash"] != env.data_hash or settings != model.settings:
             raise ValueError("the checkpoint was made with other game data or another network")
@@ -539,6 +543,8 @@ def parse(arguments=None):
         parser.error("--opponent must be self, random or idle")
     if config.trim not in TRIMS:
         parser.error(f"--trim must be one of {', '.join(TRIMS)}")
+    if config.grid_channels < 1 or config.grid_layers < 1:
+        parser.error("--grid-channels and --grid-layers must be at least 1")
     if config.layers < 1:
         parser.error("--layers must be at least 1")
     for name in filter(None, config.eval_opponents.split(",")):

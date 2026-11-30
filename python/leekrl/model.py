@@ -381,11 +381,13 @@ class TargetHead(nn.Module):
 
 class Policy(nn.Module):
     def __init__(self, actions, floats, branch=128, hidden=256, mask_input=True,
-                 head="flat", layers=2, sight=False, entities="flat", map="sum"):
+                 head="flat", layers=2, sight=False, entities="flat", map="sum",
+                 grid_channels=32, grid_layers=3):
         super().__init__()
         self.settings = {"actions": actions, "floats": floats, "branch": branch,
                          "hidden": hidden, "mask_input": mask_input, "head": head,
-                         "layers": layers, "sight": sight, "entities": entities, "map": map}
+                         "layers": layers, "sight": sight, "entities": entities, "map": map,
+                         "grid_channels": grid_channels, "grid_layers": grid_layers}
         # A vector per (cell, category) for obstacles and entities, and one per position
         # on the map: together they say as much as the whole map.
         self.map = nn.EmbeddingBag(MAP_CELLS * HELD, branch, mode="sum")
@@ -407,7 +409,7 @@ class Policy(nn.Module):
         # A vector per action, summed over the legal ones.
         self.mask = nn.EmbeddingBag(actions, branch, mode="sum") if mask_input else None
         if map == "grid":
-            self.grid = MapGrid(branch)
+            self.grid = MapGrid(branch, grid_channels, grid_layers)
         elif map == "sum":
             self.grid = None
         else:
