@@ -50,6 +50,16 @@ class VecBuffers(Structure):
                 ("end_rewards", POINTER(c_float)), ("episode", POINTER(c_float))]
 
 
+class BranchBuffers(Structure):
+    _fields_ = [("floats", POINTER(c_float)), ("legal", POINTER(c_int16)),
+                ("legal_counts", POINTER(c_int32)), ("held", POINTER(c_int16)),
+                ("held_counts", POINTER(c_int32)), ("sight", POINTER(c_int16)),
+                ("sight_counts", POINTER(c_int32)), ("place", POINTER(c_int16)),
+                ("symmetry", POINTER(c_uint8)), ("team", POINTER(c_uint8)),
+                ("status", POINTER(c_int32)), ("steps", POINTER(c_int32)),
+                ("winner", POINTER(c_int32))]
+
+
 class Layout(Structure):
     """Sizes known by C, compared with what Python assumes."""
     _fields_ = [(name, c_int) for name in (
@@ -88,6 +98,10 @@ def _declare(library):
         "leekrl_vec_error": (c_char_p, [c_void_p]),
         "leekrl_vec_record": (c_int, [c_void_p, c_int, c_int]),
         "leekrl_vec_scripted": (c_int, [c_void_p, c_int, POINTER(c_uint8), POINTER(c_int32)]),
+        "leekrl_vec_branch": (c_int, [c_void_p, c_int, POINTER(c_int32), POINTER(c_int32),
+                                      POINTER(c_int32), POINTER(c_uint64),
+                                      POINTER(BranchBuffers)]),
+        "leekrl_vec_original_action": (c_int, [c_void_p, c_int, c_int]),
         "leekrl_vec_recorded_actions": (c_int, [c_void_p, c_int]),
         "leekrl_vec_report": (c_char_p, [c_void_p, c_int, POINTER(c_int)]),
         "leekrl_build_base": (c_int, [c_int]),

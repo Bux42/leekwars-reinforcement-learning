@@ -166,6 +166,59 @@ int leekrl_vec_step(leekrl_vec *vec, const int32_t *actions);
 const char *leekrl_vec_error(const leekrl_vec *vec);
 
 /*
+ * Branches: what follows the pending decision of an environment, on copies of its fight,
+ * for searches. The environment itself is left alone.
+ *
+ * Each branch copies the fight of an environment, draws random numbers of its own from its
+ * seed (0 keeps the fight's), plays a path of actions given as indices in the action
+ * catalog (not turned: symmetries change from one decision to the next), and plays on
+ * until the next decision, as a step does. Then:
+ *
+ * - LEEKRL_BRANCH_DECISION: the decision is written as those of steps are: floats, legal
+ *   and held lists (and sight, with the sight option), place, symmetry and team;
+ * - LEEKRL_BRANCH_STOPPED: an action of the path was not legal there, other random
+ *   numbers having led elsewhere: steps says how many were played, and the decision
+ *   where it stopped is written;
+ * - LEEKRL_BRANCH_OVER: the fight ended, winner holds the winning team or -1.
+ *
+ * Lists are one after the other, as for steps. The buffers hold N branches: floats
+ * N x leekrl_vec_floats, legal N x leekrl_vec_actions, held N x LEEKRL_OBS_MAX_HELD,
+ * sight N x LEEKRL_VEC_MAX_SIGHT, the others N.
+ */
+enum {
+    LEEKRL_BRANCH_DECISION,
+    LEEKRL_BRANCH_STOPPED,
+    LEEKRL_BRANCH_OVER,
+    LEEKRL_BRANCH_FAILED
+};
+
+typedef struct {
+    float *floats;
+    int16_t *legal;
+    int32_t *legal_counts;
+    int16_t *held;
+    int32_t *held_counts;
+    int16_t *sight;         /* or NULL without the sight option */
+    int32_t *sight_counts;
+    int16_t *place;
+    uint8_t *symmetry;
+    uint8_t *team;
+    int32_t *status;
+    int32_t *steps;
+    int32_t *winner;
+} leekrl_branch_buffers;
+
+/* n branches: environment envs[i] plays paths[starts[i] .. starts[i + 1]), with
+ * seeds[i]. 0 on failure, with the error of the vec. */
+int leekrl_vec_branch(leekrl_vec *vec, int n, const int32_t *envs, const int32_t *starts,
+                      const int32_t *paths, const uint64_t *seeds,
+                      const leekrl_branch_buffers *out);
+
+/* The catalog index of an action of a list, from its index once turned by symmetry; -1 if
+ * wrong. */
+int leekrl_vec_original_action(const leekrl_vec *vec, int symmetry, int turned);
+
+/*
  * Decisions of a classic AI (see leekrl/scripted.h) of a level, 1 or 2, for the
  * environments whose rows are set: written in actions, turned like the legal ones. The
  * others are left alone. Measures, never trains.

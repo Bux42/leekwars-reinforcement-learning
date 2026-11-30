@@ -634,6 +634,24 @@ class LearnerTests(unittest.TestCase):
                 train(small(updates=3, sight=False,
                             resume=str(Path(folder) / "checkpoint_000002.pt")), folder)
 
+    def test_search(self):
+        """A search picks legal actions, the same ones for the same seed."""
+        from leekrl.search import Search
+        torch.manual_seed(0)
+        with VecEnv(6, threads=2, seed=8, sight=True) as env:
+            env.reset()
+            model = Policy(env.actions, env.float_count, 16, 16, sight=True, head="target",
+                           entities="set", map="grid").eval()
+            search = Search(model, simulations=12)
+            for _ in range(15):
+                rows = np.arange(6)
+                legal = env.legal()
+                first = search.choose(env, rows, torch.Generator().manual_seed(3))
+                again = search.choose(env, rows, torch.Generator().manual_seed(3))
+                np.testing.assert_array_equal(first, again)
+                self.assertTrue(all(legal[row, action] for row, action in zip(rows, first)))
+                env.step(first)
+
     def test_older_runs(self):
         """What the settings of older runs do not say."""
         from leekrl.train import world

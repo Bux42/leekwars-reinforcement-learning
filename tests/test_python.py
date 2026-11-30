@@ -257,6 +257,47 @@ class PythonTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 env._check(env._lib.leekrl_vec_scripted(env._vec, 3, None, None))
 
+    def test_branches(self):
+        """Copies of fights: with the fight's own random numbers, an empty path gives the
+        pending decision and a path of one action what a step gives; other paths stop or end."""
+        random = np.random.default_rng(4)
+        with VecEnv(8, threads=2, seed=12, sight=True) as env:
+            env.reset()
+            original = env.original_actions()
+            rows = np.arange(8)
+            zeros = np.zeros(8, np.uint64)
+            for _ in range(40):
+                branches = env.branch(rows, [[]] * 8, zeros)
+                self.assertTrue((branches.status[:8] == 0).all())
+                np.testing.assert_array_equal(branches.floats[:8], env.floats)
+                for name in ("legal_actions", "held", "sight"):
+                    np.testing.assert_array_equal(getattr(branches, name), getattr(env, name))
+                for name in ("place", "symmetry", "team"):
+                    np.testing.assert_array_equal(getattr(branches, name)[:8], getattr(env, name))
+                actions = [int(random.choice(np.flatnonzero(row))) for row in env.legal()]
+                paths = [[int(original[env.symmetry[i], actions[i]])] for i in rows]
+                branches = env.branch(rows, paths, zeros)
+                floats, status = branches.floats[:8].copy(), branches.status[:8].copy()
+                winner, legal = branches.winner[:8].copy(), branches.legal_actions.copy()
+                env.step(actions)
+                for i in rows:
+                    if env.done[i]:
+                        self.assertEqual(status[i], 2)
+                        self.assertEqual(winner[i], env.episode[i, EPISODE_FIELDS.index("winner")])
+                    else:
+                        self.assertEqual(status[i], 0)
+                        np.testing.assert_array_equal(floats[i], env.floats[i])
+                if not env.done.any():
+                    np.testing.assert_array_equal(legal, env.legal_actions)
+            # An action that is not legal stops the path where it is met.
+            first = [int(original[env.symmetry[0], env.legal_actions[0]])]
+            branches = env.branch([0, 0], [first + [-1], [-1]], np.array([5, 6], np.uint64))
+            self.assertEqual(branches.status[1], 1)
+            self.assertEqual(branches.steps[1], 0)
+            self.assertIn(branches.status[0], (1, 2))
+            with self.assertRaisesRegex(RuntimeError, "no such environment"):
+                env.branch([9], [[]], np.zeros(1, np.uint64))
+
     def test_records(self):
         """Recorded fights are the same, and their reports hold every action."""
         random = np.random.default_rng(2)

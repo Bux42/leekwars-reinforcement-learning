@@ -6,7 +6,7 @@ import os
 
 import numpy as np
 
-from .native import STATS, VecBuffers, VecOptions, library
+from .native import STATS, BranchBuffers, VecBuffers, VecOptions, library
 
 # Same orders as reward.h and vec.h.
 REWARD_PARTS = ("life", "total_life", "summons", "outcome", "duration", "actions")
@@ -18,6 +18,48 @@ EPISODE_FIELDS = ("turns", "winner", "decisions_0", "decisions_1", "actions_0", 
 TRIMS = ("nothing", "useless", "harmful")
 # Instead of an action: the environment waits, and only its done is cleared.
 WAIT = -1
+# What follows a branch's path, see leekrl_vec_branch.
+BRANCH_STATUSES = ("decision", "stopped", "over")
+
+
+class Branches:
+    """What follows the pending decisions of environments, on copies of their fights: see
+    VecEnv.branch. The decisions have the same fields as those of VecEnv, so that the
+    network reads them alike. Overwritten by the next call."""
+
+    def __init__(self, env, capacity):
+        self.capacity, self.envs = capacity, 0
+        layout = env._lib.layout
+        self.floats = np.zeros((capacity, env.float_count), np.float32)
+        self._legal = np.zeros(capacity * env.actions, np.int16)
+        self._held = np.zeros(capacity * layout.max_held, np.int16)
+        self._sight = np.zeros(capacity * layout.max_sight, np.int16) if env._sight is not None \
+            else None
+        self.legal_counts, self.held_counts = (np.zeros(capacity, np.int32) for _ in range(2))
+        self.sight_counts = np.zeros(capacity, np.int32) if self._sight is not None else None
+        self.place = np.zeros(capacity, np.int16)
+        self.symmetry, self.team = (np.zeros(capacity, np.uint8) for _ in range(2))
+        self.status, self.steps, self.winner = (np.zeros(capacity, np.int32) for _ in range(3))
+        self.buffers = BranchBuffers()
+        for name, kind in BranchBuffers._fields_:
+            array = getattr(self, {"legal": "_legal", "held": "_held",
+                                   "sight": "_sight"}.get(name, name))
+            if array is not None:
+                setattr(self.buffers, name, array.ctypes.data_as(kind))
+
+    @property
+    def legal_actions(self):
+        return self._legal[:self.legal_counts[:self.envs].sum()]
+
+    @property
+    def held(self):
+        return self._held[:self.held_counts[:self.envs].sum()]
+
+    @property
+    def sight(self):
+        if self._sight is None:
+            return None
+        return self._sight[:self.sight_counts[:self.envs].sum()]
 
 
 def sizes():
@@ -79,6 +121,7 @@ class VecEnv:
                  known_sides=None, allocate=np.zeros):
         self._lib = library()
         self._vec = None
+        self._branches = self._original = None
         layout = self._lib.layout
         if (layout.reward_parts, layout.episode_size) != (len(REWARD_PARTS),
                                                           len(EPISODE_FIELDS)):
@@ -177,6 +220,43 @@ class VecEnv:
             raise ValueError(f"{self.envs} actions expected, not {actions.shape}")
         self._check(self._lib.leekrl_vec_step(
             self._vec, actions.ctypes.data_as(ctypes.POINTER(ctypes.c_int32))))
+
+    def branch(self, envs, paths, seeds):
+        """For each i, environment envs[i] plays paths[i] (actions as catalog indices, see
+        original_actions) on a copy of its fight with random numbers drawn from seeds[i] (0:
+        the fight's own), then on until the next decision. Returns Branches, whose rows
+        follow envs; status, steps and winner say how each went (see BRANCH_STATUSES)."""
+        self._open()
+        n = len(envs)
+        if self._branches is None or self._branches.capacity < n:
+            self._branches = Branches(self, max(n, 64))
+        result = self._branches
+        result.envs = n
+        lengths = np.fromiter((len(path) for path in paths), np.int64, n)
+        starts = np.zeros(n + 1, np.int32)
+        np.cumsum(lengths, out=starts[1:])
+        flat = (np.concatenate([np.asarray(path, np.int32) for path in paths]) if n and
+                starts[-1] else np.zeros(1, np.int32))
+        envs = np.ascontiguousarray(envs, np.int32)
+        seeds = np.ascontiguousarray(seeds, np.uint64)
+        flat = np.ascontiguousarray(flat, np.int32)
+        pointer = lambda array, kind: array.ctypes.data_as(ctypes.POINTER(kind))
+        self._check(self._lib.leekrl_vec_branch(
+            self._vec, n, pointer(envs, ctypes.c_int32), pointer(starts, ctypes.c_int32),
+            pointer(flat, ctypes.c_int32), pointer(seeds, ctypes.c_uint64),
+            ctypes.byref(result.buffers)))
+        return result
+
+    def original_actions(self):
+        """(8, actions): the catalog index of each action of legal lists, by symmetry."""
+        if self._original is None:
+            table = np.zeros((8, self.actions), np.int64)
+            for symmetry in range(8):
+                for turned in range(self.actions):
+                    table[symmetry, turned] = self._lib.leekrl_vec_original_action(
+                        self._vec, symmetry, turned)
+            self._original = table
+        return self._original
 
     def scripted(self, level, rows):
         """Actions of a classic AI of a level, 1 or 2, for some environments: see

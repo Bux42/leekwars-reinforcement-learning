@@ -95,6 +95,7 @@ struct leekrl_vec {
     int scripted_level;
     const uint8_t *scripted_rows;
     int32_t *scripted_actions;
+    void *branch;            /* the branch_call under way */
     int ready;
     char error[256];
 };
@@ -172,14 +173,19 @@ static int vec_known_sides_wrong(const environment *env, int team)
     return fixed < 0 || fixed > env->vec->n_known;
 }
 
-static LwEntity *leek_of(environment *env, int team)
+static LwEntity *leek_in(const LwState *state, int team)
 {
     int i;
-    for (i = 0; i < env->state.n_entities; ++i) {
-        LwEntity *e = env->state.m_entities[i];
+    for (i = 0; i < state->n_entities; ++i) {
+        LwEntity *e = state->m_entities[i];
         if (!lw_entity_is_summon(e) && lw_entity_get_team(e) == team) return e;
     }
     return NULL;
+}
+
+static LwEntity *leek_of(environment *env, int team)
+{
+    return leek_in(&env->state, team);
 }
 
 static int start_fight(environment *env)
@@ -291,15 +297,15 @@ static int path_matters(const LwState *state, LwEntity *actor, int mp)
 
 /* Cells the actor can move to, its own included, from which the enemy leek is in its
  * line of sight once it has left its cell. legal: before moves are forbidden. */
-static void find_sight(environment *env, LwEntity *actor, const uint8_t *legal)
+static int sight_in(const leekrl_vec *vec, LwState *state, LwEntity *actor,
+                    const uint8_t *legal, int8_t *seen_dx, int8_t *seen_dy)
 {
-    const leekrl_action *actions = leekrl_action_catalog_actions(env->vec->catalog);
-    LwMap *map = env->state.map;
-    const LwEntity *enemy = leek_of(env, 1 - lw_entity_get_team(actor));
+    const leekrl_action *actions = leekrl_action_catalog_actions(vec->catalog);
+    LwMap *map = state->map;
+    const LwEntity *enemy = leek_in(state, 1 - lw_entity_get_team(actor));
     LwCell *from = actor->cell, *target;
-    int i;
-    env->n_sight = 0;
-    if (!enemy || !enemy->cell || lw_entity_is_dead(enemy) || !from) return;
+    int i, n = 0;
+    if (!enemy || !enemy->cell || lw_entity_is_dead(enemy) || !from) return 0;
     target = enemy->cell;
     for (i = 0; i <= LEEKRL_MOVE_ACTION_COUNT; ++i) {
         LwCell *cell = from;
@@ -312,10 +318,16 @@ static void find_sight(environment *env, LwEntity *actor, const uint8_t *legal)
             if (!cell) continue;
         }
         if (lw_map_verify_los_with_ignored(map, cell, target, NULL, &from->id, 1)) {
-            env->seen_dx[env->n_sight] = (int8_t)dx;
-            env->seen_dy[env->n_sight++] = (int8_t)dy;
+            seen_dx[n] = (int8_t)dx;
+            seen_dy[n++] = (int8_t)dy;
         }
     }
+    return n;
+}
+
+static void find_sight(environment *env, LwEntity *actor, const uint8_t *legal)
+{
+    env->n_sight = sight_in(env->vec, &env->state, actor, legal, env->seen_dx, env->seen_dy);
 }
 
 /* Position of the lowest bit set. */
@@ -331,10 +343,10 @@ static int lowest_bit(uint64_t bits)
 }
 
 /* The legal actions, turned and in order. */
-static void list_legal(environment *env, const uint8_t *legal)
+static int list_legal_in(const leekrl_vec *vec, int symmetry, const uint8_t *legal,
+                         int16_t *list)
 {
-    leekrl_vec *vec = env->vec;
-    const int16_t *turned = vec->turned[env->symmetry];
+    const int16_t *turned = vec->turned[symmetry];
     uint64_t set[(MAX_ACTIONS + 63) / 64];
     size_t words = (vec->actions + 63) / 64, i, k;
     memset(set, 0, words * sizeof(*set));
@@ -345,10 +357,16 @@ static void list_legal(environment *env, const uint8_t *legal)
         for (k = i; eight && k < end; ++k)
             if (legal[k]) set[turned[k] >> 6] |= UINT64_C(1) << (turned[k] & 63);
     }
-    env->n_list = 0;
+    k = 0;
     for (i = 0; i < words; ++i)
         for (; set[i]; set[i] &= set[i] - 1)
-            env->list[env->n_list++] = (int16_t)(i * 64 + (size_t)lowest_bit(set[i]));
+            list[k++] = (int16_t)(i * 64 + (size_t)lowest_bit(set[i]));
+    return (int)k;
+}
+
+static void list_legal(environment *env, const uint8_t *legal)
+{
+    env->n_list = list_legal_in(env->vec, env->symmetry, legal, env->list);
 }
 
 /* Write everything the learner needs for the decision of actor. */
@@ -499,6 +517,267 @@ static void step_task(void *context, int index)
         leekrl_reward_count_action(&env->rewards, lw_entity_get_team(actor));
     }
     advance(env);
+}
+
+/* ---- Branches: what follows a decision, on copies ------------------------------ */
+
+typedef struct {
+    LwState state;
+    LwFight fight;
+    LwEntity *moved;        /* has just moved, as env->moved */
+    int8_t seen_dx[LEEKRL_VEC_MAX_SIGHT], seen_dy[LEEKRL_VEC_MAX_SIGHT];
+    int n_seen;
+} sandbox;
+
+/* One per thread, kept: a fight is a few hundred kilobytes. */
+static THREAD_LOCAL sandbox *thread_box;
+
+typedef struct {
+    int n;
+    const int32_t *envs, *starts, *paths;
+    const uint64_t *seeds;
+    const leekrl_branch_buffers *out;
+    char (*errors)[160];
+} branch_call;
+
+static int branch_fail(branch_call *call, int index, const char *message, const char *detail)
+{
+    snprintf(call->errors[index], sizeof(call->errors[index]), "%s%s%s", message,
+             detail && *detail ? ": " : "", detail ? detail : "");
+    call->out->status[index] = LEEKRL_BRANCH_FAILED;
+    return 0;
+}
+
+/* Like advance, without starting fights: until a decision (1), or the end of the fight
+ * (0); -1 on failure. legal: the mask of the decision. */
+static int branch_advance(leekrl_vec *vec, sandbox *box, uint8_t *legal, LwEntity **actor_out,
+                          const char **why)
+{
+    for (;;) {
+        LwEntity *actor = lw_fight_step_current(&box->fight);
+        if (actor) {
+            if (!lw_entity_is_dead(actor) && !lw_state_is_finished(&box->state)) {
+                leekrl_action_status status = leekrl_action_catalog_trimmed_mask(
+                    vec->catalog, &box->fight, actor, vec->options.trim, legal);
+                if (status != LEEKRL_ACTION_OK) {
+                    *why = leekrl_action_status_string(status);
+                    return -1;
+                }
+                box->n_seen = vec->options.sight
+                    ? sight_in(vec, &box->state, actor, legal, box->seen_dx, box->seen_dy) : 0;
+                if (box->moved == actor) memset(legal + 1, 0, LEEKRL_MOVE_ACTION_COUNT);
+                if (!vec->options.skip_forced || !only_end_turn(legal, vec->actions)) {
+                    *actor_out = actor;
+                    return 1;
+                }
+            }
+            box->moved = NULL;
+            if (lw_fight_step_end_turn(&box->fight)) {
+                *why = "cannot end the turn";
+                return -1;
+            }
+        } else if (lw_fight_step_is_over(&box->fight)) {
+            return 0;
+        } else if (lw_fight_step_begin_turn(&box->fight, &actor)) {
+            *why = "cannot begin a turn";
+            return -1;
+        }
+    }
+}
+
+/* Writes the decision of actor in a copy, as write_decision does, in slots of the
+ * buffers. */
+static int branch_write(leekrl_vec *vec, environment *env, sandbox *box, LwEntity *actor,
+                        const uint8_t *legal, branch_call *call, int index)
+{
+    const leekrl_branch_buffers *out = call->out;
+    leekrl_observation observation = {0};
+    int team = lw_entity_get_team(actor), symmetry = 0, k;
+    char detail[128];
+    if (vec->options.face_enemy) {
+        const LwEntity *enemy = leek_in(&box->state, 1 - team);
+        if (!enemy || !enemy->cell || !actor->cell)
+            return branch_fail(call, index, "no enemy to face", NULL);
+        symmetry = leekrl_symmetry_facing(enemy->cell->x - actor->cell->x,
+                                          enemy->cell->y - actor->cell->y);
+    }
+    observation.floats = out->floats + (size_t)index * vec->floats;
+    observation.held = out->held + (size_t)index * LEEKRL_OBS_MAX_HELD;
+    if (!leekrl_observe(vec->observer, &box->fight, actor, symmetry, &env->obstacles,
+                        &observation, detail, sizeof(detail)))
+        return branch_fail(call, index, "cannot observe", detail);
+    out->held_counts[index] = observation.held_count;
+    if (out->sight) {
+        int16_t *sight = out->sight + (size_t)index * LEEKRL_VEC_MAX_SIGHT;
+        for (k = 0; k < box->n_seen; ++k) {
+            int dx = box->seen_dx[k], dy = box->seen_dy[k];
+            leekrl_turn(symmetry, &dx, &dy);
+            sight[k] = (int16_t)leekrl_obs_map_index(dx, dy);
+        }
+        out->sight_counts[index] = box->n_seen;
+    }
+    out->place[index] = (int16_t)observation.place;
+    out->symmetry[index] = (uint8_t)symmetry;
+    out->team[index] = (uint8_t)team;
+    out->legal_counts[index] = list_legal_in(vec, symmetry, legal,
+                                             out->legal + (size_t)index * vec->actions);
+    return 1;
+}
+
+static void branch_task(void *context, int index)
+{
+    leekrl_vec *vec = context;
+    branch_call *call = vec->branch;
+    const leekrl_branch_buffers *out = call->out;
+    const leekrl_action *actions = leekrl_action_catalog_actions(vec->catalog);
+    environment *env;
+    sandbox *box;
+    uint8_t *legal = thread_mask;
+    LwEntity *actor = NULL;
+    const char *why = NULL;
+    int k, found;
+    out->status[index] = LEEKRL_BRANCH_DECISION;
+    out->steps[index] = 0;
+    out->winner[index] = -1;
+    out->held_counts[index] = out->legal_counts[index] = 0;
+    if (out->sight_counts) out->sight_counts[index] = 0;
+    if (call->envs[index] < 0 || call->envs[index] >= vec->options.envs) {
+        branch_fail(call, index, "no such environment", NULL);
+        return;
+    }
+    env = vec->envs[call->envs[index]];
+    if (env->error[0] || !lw_fight_step_current(&env->fight)) {
+        branch_fail(call, index, "the environment waits for no decision", NULL);
+        return;
+    }
+    if (!thread_box && !(thread_box = calloc(1, sizeof(*thread_box)))) {
+        branch_fail(call, index, "out of memory", NULL);
+        return;
+    }
+    box = thread_box;
+    if (!lw_fight_step_clone(&box->fight, &box->state, &env->fight)) {
+        branch_fail(call, index, "cannot copy the fight", NULL);
+        return;
+    }
+    /* 0 keeps the fight's own random numbers. */
+    if (call->seeds[index]) box->state.rng_n = call->seeds[index];
+    box->moved = NULL;
+    if (env->moved) {
+        for (k = 0; k < box->state.n_entities; ++k)
+            if (lw_entity_get_fid(box->state.m_entities[k]) == lw_entity_get_fid(env->moved))
+                box->moved = box->state.m_entities[k];
+    }
+    for (k = call->starts[index];; ++k) {
+        const leekrl_action *action;
+        int32_t chosen;
+        int result;
+        found = branch_advance(vec, box, legal, &actor, &why);
+        if (found <= 0 || k == call->starts[index + 1]) break;
+        chosen = call->paths[k];
+        if (chosen < 0 || (size_t)chosen >= vec->actions || !legal[chosen]) {
+            /* Another draw of the dice made this path impossible from here on. */
+            out->status[index] = LEEKRL_BRANCH_STOPPED;
+            break;
+        }
+        action = &actions[chosen];
+        box->moved = NULL;
+        if (action->kind == LEEKRL_ACTION_MOVE && !vec->options.repeat_moves) {
+            int mp = lw_entity_get_mp(actor);
+            if (mp <= LEEKRL_MAX_MOVE_DISTANCE && !path_matters(&box->state, actor, mp))
+                box->moved = actor;
+        }
+        if (leekrl_action_execute(&box->fight, actor, action, &result) != LEEKRL_ACTION_OK) {
+            branch_fail(call, index, "cannot play an action of the path",
+                        lw_state_get_fatal_error_message(&box->state));
+            lw_state_dispose(&box->state);
+            return;
+        }
+        if (action->kind == LEEKRL_ACTION_END_TURN && lw_fight_step_end_turn(&box->fight)) {
+            branch_fail(call, index, "cannot end the turn", NULL);
+            lw_state_dispose(&box->state);
+            return;
+        }
+        ++out->steps[index];
+    }
+    if (found < 0) {
+        branch_fail(call, index, "cannot play the path", why);
+    } else if (found == 0) {
+        out->status[index] = LEEKRL_BRANCH_OVER;
+        if (lw_fight_step_finish(&box->fight, 0))
+            branch_fail(call, index, "cannot finish the fight", NULL);
+        else
+            out->winner[index] = lw_fight_get_winner(&box->fight);
+    } else {
+        branch_write(vec, env, box, actor, legal, call, index);
+    }
+    lw_state_dispose(&box->state);
+}
+
+int leekrl_vec_branch(leekrl_vec *vec, int n, const int32_t *envs, const int32_t *starts,
+                      const int32_t *paths, const uint64_t *seeds,
+                      const leekrl_branch_buffers *out)
+{
+    branch_call call;
+    int16_t *legal, *held, *sight;
+    int i;
+    if (!vec || n < 0 || !envs || !starts || !seeds || !out || !out->floats || !out->legal ||
+        !out->legal_counts || !out->held || !out->held_counts || !out->place ||
+        !out->symmetry || !out->team || !out->status || !out->steps || !out->winner ||
+        (n && !paths && starts[n] > 0) ||
+        (vec->options.sight && (!out->sight || !out->sight_counts))) {
+        if (vec) snprintf(vec->error, sizeof(vec->error), "invalid argument");
+        return 0;
+    }
+    if (!vec->ready) {
+        if (!vec->error[0]) snprintf(vec->error, sizeof(vec->error), "not reset");
+        return 0;
+    }
+    call.n = n;
+    call.envs = envs;
+    call.starts = starts;
+    call.paths = paths;
+    call.seeds = seeds;
+    call.out = out;
+    call.errors = calloc(n ? (size_t)n : 1, sizeof(*call.errors));
+    if (!call.errors) {
+        snprintf(vec->error, sizeof(vec->error), "out of memory");
+        return 0;
+    }
+    vec->branch = &call;
+    leekrl_threads_run(vec->threads, branch_task, vec, n);
+    vec->branch = NULL;
+    for (i = 0; i < n; ++i)
+        if (out->status[i] == LEEKRL_BRANCH_FAILED) {
+            snprintf(vec->error, sizeof(vec->error), "branch %d: %s", i, call.errors[i]);
+            free(call.errors);
+            return 0;
+        }
+    free(call.errors);
+    /* The lists one after the other, as for steps. */
+    legal = out->legal;
+    held = out->held;
+    sight = out->sight;
+    for (i = 0; i < n; ++i) {
+        memmove(legal, out->legal + (size_t)i * vec->actions,
+                (size_t)out->legal_counts[i] * sizeof(*legal));
+        legal += out->legal_counts[i];
+        memmove(held, out->held + (size_t)i * LEEKRL_OBS_MAX_HELD,
+                (size_t)out->held_counts[i] * sizeof(*held));
+        held += out->held_counts[i];
+        if (sight) {
+            memmove(sight, out->sight + (size_t)i * LEEKRL_VEC_MAX_SIGHT,
+                    (size_t)out->sight_counts[i] * sizeof(*sight));
+            sight += out->sight_counts[i];
+        }
+    }
+    return 1;
+}
+
+int leekrl_vec_original_action(const leekrl_vec *vec, int symmetry, int turned)
+{
+    if (!vec || symmetry < 0 || symmetry >= LEEKRL_SYMMETRIES || turned < 0 ||
+        (size_t)turned >= vec->actions) return -1;
+    return vec->original[symmetry][turned];
 }
 
 /* ---- Classic AIs ---------------------------------------------------------- */

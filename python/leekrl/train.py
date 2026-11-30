@@ -164,9 +164,12 @@ def scripted(opponent, env, rows, generator):
 
 
 def chosen(player, env, rows, generator, greedy=False):
-    """Actions of a player, scripted or a network, for some environments."""
+    """Actions of a player, scripted, a network, or a search (see search.py), for some
+    environments."""
     if isinstance(player, str):
         return scripted(player, env, rows, generator)
+    if hasattr(player, "choose"):
+        return player.choose(env, rows, generator)
     with torch.no_grad():
         seen = inputs(env, next(player.parameters()).device, rows)
         distribution, _ = player(seen)
