@@ -652,6 +652,52 @@ class LearnerTests(unittest.TestCase):
                 self.assertTrue(all(legal[row, action] for row, action in zip(rows, first)))
                 env.step(first)
 
+    def test_item_descriptions(self):
+        """A network that reads items from their descriptions sees each leek's equipment, and
+        gives the same results for a batch at once or row by row."""
+        from leekrl.model import ITEMS_START, ITEMS_SIZE
+        with VecEnv(8, threads=2, seed=3, sight=True) as env:
+            env.reset()
+            seen = inputs(env, "cpu")
+            model = Policy(env.actions, env.float_count, 16, 16, sight=True, head="target",
+                           entities="set", map="grid", items="described")
+            distribution, value = model(seen)
+            for leek in range(2):
+                floats = seen.floats.clone()
+                start = ITEMS_START + leek * ITEMS_SIZE
+                item = int(torch.nonzero(floats[0, start:start + 142])[0])
+                floats[0, start + item] = 0
+                changed_inputs = Inputs(floats, seen.place, seen.held, seen.held_sizes,
+                                        seen.legal, sight=seen.sight,
+                                        sight_sizes=torch.from_numpy(env.sight_counts))
+                self.assertFalse(torch.equal(model(changed_inputs)[1][0], value[0]))
+            for i in range(8):
+                alone, single = model(inputs(env, "cpu", np.array([i])))
+                torch.testing.assert_close(single[0], value[i], atol=1e-5, rtol=1e-4)
+                rows = distribution.legal.rows == i
+                torch.testing.assert_close(alone.log_probs, distribution.log_probs[rows],
+                                           atol=1e-5, rtol=1e-4)
+            # Without gradients, what depends on items only is kept until weights change.
+            with torch.no_grad():
+                _, before = model(seen)
+                torch.testing.assert_close(model(seen)[1], before)
+                model.items.static.weight.add_(0.5)
+                self.assertFalse(torch.equal(model(seen)[1], before))
+                model.items.static.weight.sub_(0.5)
+                torch.testing.assert_close(model(seen)[1], before)
+            # With them, the same values, and gradients reach the item encoder.
+            _, with_grad = model(seen)
+            torch.testing.assert_close(with_grad, before)
+            with_grad.sum().backward()
+            self.assertGreater(model.items.static.weight.grad.abs().sum(), 0)
+        with tempfile.TemporaryDirectory() as folder:
+            first = train(small(updates=2, items="described"), folder)[1]
+        with tempfile.TemporaryDirectory() as folder:
+            again = train(small(updates=2, items="described"), folder)[1]
+        strip = lambda history: [{k: v for k, v in m.items() if not k.startswith("time/")}
+                                 for m in history]
+        self.assertEqual(strip(first), strip(again))
+
     def test_older_runs(self):
         """What the settings of older runs do not say."""
         from leekrl.train import world

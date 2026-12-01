@@ -58,6 +58,7 @@ class Config:
     map: str = "grid"              # sum (a vector per cell held) or grid (and convolutions)
     grid_channels: int = 32        # of the grid's convolutions
     grid_layers: int = 3
+    items: str = "names"           # names (one vector each) or described (from the game data)
     # flat (one output per action), pair (item x cell), or target (a small network that
     # sees the situation, the item and the target cell)
     head: str = "target"
@@ -444,7 +445,7 @@ def train(config, folder=None):
     model = Policy(env.actions, env.float_count, config.branch, config.hidden,
                    config.mask_input, config.head, config.layers, config.sight,
                    config.entities, config.map, config.grid_channels,
-                   config.grid_layers).to(device)
+                   config.grid_layers, config.items).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=config.learning_rate, eps=1e-5,
                                  fused=True)
     start = decisions = 0
@@ -453,7 +454,7 @@ def train(config, folder=None):
         data = torch.load(config.resume, map_location=device, weights_only=True)
         # What older ones do not say.
         settings = {"layers": 2, "sight": False, "entities": "flat", "map": "sum",
-                    "grid_channels": 32, "grid_layers": 3,
+                    "grid_channels": 32, "grid_layers": 3, "items": "names",
                     **data["settings"]}
         if data["data_hash"] != env.data_hash or settings != model.settings:
             raise ValueError("the checkpoint was made with other game data or another network")
@@ -551,6 +552,8 @@ def parse(arguments=None):
         if name not in SCRIPTED and not reference_path(name).is_file():
             parser.error(f"--eval-opponents: {name!r} is neither idle, random, level1, level2, nor a "
                          "checkpoint (run:update or a path)")
+    if config.items not in ("names", "described"):
+        parser.error("--items must be names or described")
     if config.map not in ("sum", "grid"):
         parser.error("--map must be sum or grid")
     if config.entities not in ("flat", "set"):

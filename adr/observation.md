@@ -395,3 +395,21 @@ Continued to 10,000 updates, it went past the plateau of the run without it, whi
 nothing from update 10,000 to 15,000: even with it until update 9,000, then 52.1% of wins
 against 43.4% at update 10,000, 19 Elo more, still rising. At equal training time (3 hours
 15 minutes each) it is ahead. One run; a modest gain, and every run 38% slower.
+
+## Items described by the game data
+
+Date: 2026-12-01. Status: kept as an option, `--items described`: a lower plateau.
+
+Items are known by name: what an item does is learned for each one. With the option, an
+encoder reads each item's description from weapons.json and chips.json (cost, ranges,
+area, line of sight, uses, cooldowns, and each effect's type, values, duration, targets
+and modifiers), and gives a vector added to the tool's own in the target head; each leek's
+equipment is summed from those vectors, as equipped, on cooldown and in hand. Cached
+without gradients, it costs nothing measurable.
+
+One run against the default, 2,000 fights per pair: ahead early (+28 to +30 Elo at
+updates 1,000 to 1,500, about 1,000 updates ahead), even at 5,000, then flat from 5,000 to
+7,500 at about 20 Elo under the default's plateau, which still rose to update 10,000. Its
+updates moved the policy more (approx_kl 0.012 against 0.010). In training, update 7,500
+beat update 5,000 (50% of wins against 44%) while staying level against fixed opponents:
+it improved against itself only.

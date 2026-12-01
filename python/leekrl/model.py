@@ -313,6 +313,39 @@ class MapGrid(nn.Module):
         return seen.index_select(0, (rows * side + y) * side + x).float()
 
 
+# Items of each leek in the floats: see specs/Observation.md.
+ITEMS_START = ENTITY_START + ENTITIES * ENTITY_SIZE
+ITEMS_SIZE = 284
+
+
+class ItemEncoder(nn.Module):
+    """A vector per item of the action space, from its description in the game data (see
+    items.py): its properties, and the sum of a vector per effect, from the effect's type
+    and numbers. What is learned about an effect serves every item that has it."""
+
+    def __init__(self, size=64):
+        super().__init__()
+        from .items import EFFECT_IDS, STATIC, VALUES, describe_items
+        statics, ids, values = describe_items()
+        self.register_buffer("statics", torch.from_numpy(statics), persistent=False)
+        self.register_buffer("ids", torch.from_numpy(ids), persistent=False)
+        self.register_buffer("values", torch.from_numpy(values), persistent=False)
+        self.weapons = int(statics[:, 0].sum())
+        self.count = len(statics)
+        self.size = size
+        self.static = nn.Linear(STATIC, size)
+        self.effect = nn.Embedding(EFFECT_IDS, size)
+        self.numbers = nn.Linear(VALUES, size)
+        self.effect_out = nn.Linear(size, size)
+        self.out = nn.Linear(size, size)
+        nn.init.normal_(self.effect.weight, std=0.1)
+
+    def forward(self):
+        present = (self.ids > 0).unsqueeze(2).to(self.values.dtype)
+        effects = self.effect_out(torch.relu(self.effect(self.ids) + self.numbers(self.values)))
+        return self.out(torch.relu(self.static(self.statics) + (effects * present).sum(1)))
+
+
 class TargetHead(nn.Module):
     """Scores each legal action with a small network that sees, side by side, the situation
     and the action: its tool (end of turn, move, weapon or chip) and what is known about its
@@ -321,7 +354,7 @@ class TargetHead(nn.Module):
     what is particular to each one.
     """
 
-    def __init__(self, hidden, size=64, width=128, grid_channels=0):
+    def __init__(self, hidden, size=64, width=128, grid_channels=0, item_size=0):
         super().__init__()
         table = torch.from_numpy(action_table()).long()
         kind, item, dx, dy = table.unbind(1)
@@ -338,6 +371,8 @@ class TargetHead(nn.Module):
         self.entity = nn.Linear(ENTITY_SIZE, size)
         self.seen = nn.Embedding(2, size)
         self.surroundings = nn.Linear(grid_channels, size) if grid_channels else None
+        # What the item of a weapon or chip does, added to its tool's own vector.
+        self.described = nn.Linear(item_size, size) if item_size else None
         self.score = nn.Sequential(nn.ReLU(), nn.Linear(2 * size, width), nn.ReLU(),
                                    nn.Linear(width, 1))
         self.bias = nn.Embedding(len(table), 1)
@@ -348,7 +383,8 @@ class TargetHead(nn.Module):
         nn.init.normal_(self.score[-1].weight, std=0.001)
         nn.init.zeros_(self.score[-1].bias)
 
-    def forward(self, hidden, inputs, grid=None):
+    def forward(self, hidden, inputs, grid=None, described=None):
+        """described: what each tool's item does, as Policy.item_tables gives it."""
         # index_select everywhere: its gradient adds rows, where indexing and embeddings sort
         # their many indices, which is much slower.
         legal = inputs.legal
@@ -358,7 +394,10 @@ class TargetHead(nn.Module):
         entities = torch.cat([hidden.new_zeros(batch, 1, size), self.entity(blocks)], 1)
         on_cell = rows * MAP_CELLS + cell
         # What each action is, whatever the situation: its tool and its target's place.
-        actions = (self.tools.weight.index_select(0, self.tool)
+        tools = self.tools.weight
+        if described is not None:
+            tools = tools + described
+        actions = (tools.index_select(0, self.tool)
                    + self.place.weight.index_select(0, self.cell))
         # Tiny tables: a product with one-hot rows, faster than adding into them at once.
         category = nn.functional.one_hot(inputs.cells().reshape(-1).index_select(0, on_cell),
@@ -382,12 +421,13 @@ class TargetHead(nn.Module):
 class Policy(nn.Module):
     def __init__(self, actions, floats, branch=128, hidden=256, mask_input=True,
                  head="flat", layers=2, sight=False, entities="flat", map="sum",
-                 grid_channels=32, grid_layers=3):
+                 grid_channels=32, grid_layers=3, items="names"):
         super().__init__()
         self.settings = {"actions": actions, "floats": floats, "branch": branch,
                          "hidden": hidden, "mask_input": mask_input, "head": head,
                          "layers": layers, "sight": sight, "entities": entities, "map": map,
-                         "grid_channels": grid_channels, "grid_layers": grid_layers}
+                         "grid_channels": grid_channels, "grid_layers": grid_layers,
+                         "items": items}
         # A vector per (cell, category) for obstacles and entities, and one per position
         # on the map: together they say as much as the whole map.
         self.map = nn.EmbeddingBag(MAP_CELLS * HELD, branch, mode="sum")
@@ -414,8 +454,19 @@ class Policy(nn.Module):
             self.grid = None
         else:
             raise ValueError(f"unknown map {map!r}")
+        if items == "described":
+            # Each leek's equipment from what its items do: equipped, on cooldown, in hand.
+            self.items = ItemEncoder()
+            self.equipped = nn.Linear(self.items.size, branch, bias=False)
+            self.cooling = nn.Linear(self.items.size, branch, bias=False)
+            self.holding = nn.Linear(self.items.size, branch, bias=False)
+            self.equipment = nn.Linear(branch, branch)
+        elif items == "names":
+            self.items = None
+        else:
+            raise ValueError(f"unknown items {items!r}")
         width = branch * ((3 if mask_input else 2) + (2 if entities == "set" else 0)
-                          + (1 if map == "grid" else 0))
+                          + (1 if map == "grid" else 0) + (2 if items == "described" else 0))
         trunk = [nn.LayerNorm(width), nn.ReLU()]
         for i in range(layers):
             trunk += [nn.Linear(hidden if i else width, hidden), nn.ReLU()]
@@ -425,7 +476,8 @@ class Policy(nn.Module):
         elif head == "pair":
             self.policy = PairHead(hidden)
         elif head == "target":
-            self.policy = TargetHead(hidden, grid_channels=self.grid.channels if self.grid else 0)
+            self.policy = TargetHead(hidden, grid_channels=self.grid.channels if self.grid else 0,
+                                     item_size=self.items.size if self.items else 0)
         else:
             raise ValueError(f"unknown head {head!r}")
         self.value = nn.Linear(hidden, 1)
@@ -456,18 +508,56 @@ class Policy(nn.Module):
             parts = [where, self.floats(rest), encoded.sum(1), encoded[:, 0]]
         if self.mask is not None:
             parts.append(self.mask(inputs.legal.actions, inputs.legal.offsets))
-        grid = None
+        grid = tables = None
         if self.grid is not None:
             summary, seen = self.grid(inputs)
             parts.append(summary)
             grid = (self.grid, seen)
-        return self.trunk(torch.cat(parts, 1)), grid
+        if self.items is not None:
+            tables = self.item_tables()
+            parts += self.equipment_of(inputs.floats, tables[0])
+        return self.trunk(torch.cat(parts, 1)), (grid, tables)
+
+    def item_tables(self):
+        """What depends on the items only: how each part of a leek's item block counts in
+        its equipment (ITEMS_SIZE x branch), and what each tool's item does for the target
+        head, or None. Without gradients, kept while the weights stay the same."""
+        modules = [self.items, self.equipped, self.cooling, self.holding]
+        described = getattr(self.policy, "described", None)
+        if described is not None:
+            modules.append(described)
+        grad = torch.is_grad_enabled()
+        if not grad:
+            key = tuple((p.data_ptr(), p._version) for m in modules for p in m.parameters())
+            if getattr(self, "_tables_key", None) == key:
+                return self._tables
+        items = self.items()
+        weapons = self.items.weapons
+        # A leek's block: equipped (every item), chip cooldowns, then weapon in hand.
+        equipment = torch.cat([self.equipped(items), self.cooling(items)[weapons:],
+                               self.holding(items)[:weapons]])
+        tools = None
+        if described is not None:
+            projected = described(items)
+            tools = torch.cat([projected.new_zeros(2, projected.shape[1]), projected])
+        tables = (equipment, tools)
+        if not grad:
+            self._tables_key, self._tables = key, tables
+        return tables
+
+    def equipment_of(self, floats, equipment):
+        """Each leek's equipment, the acting team's then the enemy's: sums over its items of
+        what they do, as equipped, on cooldown and in hand, both leeks at once."""
+        blocks = floats[:, ITEMS_START:ITEMS_START + 2 * ITEMS_SIZE].reshape(
+            len(floats), 2, ITEMS_SIZE)
+        both = self.equipment(torch.relu(blocks @ equipment))
+        return [both[:, 0], both[:, 1]]
 
     def forward(self, inputs):
         """Returns distribution and value."""
-        hidden, grid = self._trunk(inputs)
+        hidden, (grid, tables) = self._trunk(inputs)
         if isinstance(self.policy, TargetHead):
-            logits = self.policy(hidden, inputs, grid)
+            logits = self.policy(hidden, inputs, grid, tables[1] if tables else None)
         else:
             logits = self.policy(hidden, inputs)
         return Distribution(logits, inputs.legal), self.value(hidden).squeeze(1)

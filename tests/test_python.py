@@ -361,6 +361,27 @@ class PythonTests(unittest.TestCase):
         finally:
             lib.leekrl_search_destroy(trees)
 
+    def test_item_descriptions(self):
+        """Items as the game data describes them, in the order of the observation."""
+        from leekrl.items import EFFECTS, STATIC, VALUES, describe_items
+        from leekrl.peek import item_names
+        statics, ids, values = describe_items()
+        names = item_names()
+        everything = names["weapons"] + names["chips"]
+        self.assertEqual(statics.shape, (len(everything), STATIC))
+        self.assertEqual(values.shape, (len(everything), EFFECTS, VALUES))
+        flame = everything.index("flame_thrower")
+        # A weapon of cost 6, range 2 to 8, with line of sight, 2 uses a turn.
+        np.testing.assert_allclose(statics[flame, :7], [1, 0.6, 0.2, 0.8, 1, 0, 0.4])
+        self.assertEqual(ids[flame, :3].tolist(), [1, 13, 0])            # damage, poison
+        np.testing.assert_allclose(values[flame, 1, [0, 1, 4]], [0.24, 0.06, 0.2], rtol=1e-6)
+        covid = everything.index("covid")
+        np.testing.assert_allclose(statics[covid, [0, 1, 5, 8]], [0, 0.8, 1, 0.7])
+        # Passive effects belong to legendary weapons only.
+        passive = (values[:, :, 5] > 0).any(1)
+        legendary = statics[:, 11] > 0
+        np.testing.assert_array_equal(passive, legendary)
+
     def test_records(self):
         """Recorded fights are the same, and their reports hold every action."""
         random = np.random.default_rng(2)
