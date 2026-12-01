@@ -66,6 +66,7 @@ typedef struct {
     int start_life[2];
     int fight_seed;
     int recording;               /* record the fights that start */
+    int sides[2];                /* known build + 1 of each team in this environment, or 0 */
     int recorded;                /* this fight is being recorded */
     int report;                  /* 1 if the fight that ended at the last call is recorded,
                                   * -1 if its record is incomplete */
@@ -148,7 +149,7 @@ static void stop_fight(environment *env)
 static int choose_build(environment *env, int team, leekrl_build *build)
 {
     leekrl_vec *vec = env->vec;
-    int fixed = vec->options.known_sides[team];
+    int fixed = env->sides[team] ? env->sides[team] : vec->options.known_sides[team];
     env->known[team] = 0;
     if (fixed) {
         if (fixed < 0 || fixed > vec->n_known) return 0;
@@ -169,7 +170,7 @@ static int choose_build(environment *env, int team, leekrl_build *build)
 
 static int vec_known_sides_wrong(const environment *env, int team)
 {
-    int fixed = env->vec->options.known_sides[team];
+    int fixed = env->sides[team] ? env->sides[team] : env->vec->options.known_sides[team];
     return fixed < 0 || fixed > env->vec->n_known;
 }
 
@@ -876,6 +877,15 @@ int leekrl_vec_scripted(leekrl_vec *vec, int level, const uint8_t *rows, int32_t
             vec->ready = 0;
             return 0;
         }
+    return 1;
+}
+
+int leekrl_vec_sides(leekrl_vec *vec, int index, int first, int second)
+{
+    if (!vec || index < 0 || index >= vec->options.envs || first < 0 || second < 0 ||
+        first > vec->n_known || second > vec->n_known) return 0;
+    vec->envs[index]->sides[0] = first;
+    vec->envs[index]->sides[1] = second;
     return 1;
 }
 

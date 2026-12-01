@@ -276,6 +276,15 @@ class VecEnv:
             actions.ctypes.data_as(ctypes.POINTER(ctypes.c_int32))))
         return actions[rows].astype(np.int64)
 
+    def set_sides(self, rows, first, second):
+        """Known builds that the teams of some environments play in the fights that start
+        from now on: positions in known_builds, or -1 to follow the options."""
+        self._open()
+        rows, first, second = np.broadcast_arrays(np.atleast_1d(rows), first, second)
+        for row, a, b in zip(rows, first, second):
+            if not self._lib.leekrl_vec_sides(self._vec, int(row), int(a) + 1, int(b) + 1):
+                raise ValueError(f"no environment {row}, or no known build {a} or {b}")
+
     def record(self, rows, on=True):
         """Record the fights that start in some environments from now on, or stop."""
         self._open()

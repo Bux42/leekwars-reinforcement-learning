@@ -225,6 +225,10 @@ int leekrl_vec_original_action(const leekrl_vec *vec, int symmetry, int turned);
  */
 int leekrl_vec_scripted(leekrl_vec *vec, int level, const uint8_t *rows, int32_t *actions);
 
+/* The known builds (position + 1, or 0 to follow the options) that the teams of an
+ * environment play in the fights that start from now on. 0 if wrong. */
+int leekrl_vec_sides(leekrl_vec *vec, int index, int first, int second);
+
 /* Records the fights that start in an environment from now on, or stops. Recorded
  * fights are a little slower. 0 if the index is wrong. */
 int leekrl_vec_record(leekrl_vec *vec, int index, int on);
