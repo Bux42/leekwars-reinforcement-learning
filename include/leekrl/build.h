@@ -43,10 +43,15 @@ typedef struct {
  *
  * Defaults: skew 2, weight 1, except 0 for cores (they only limit AI operations,
  * which are not simulated) and 0.2 for frequency (mostly turn order).
+ *
+ * tilt: how much semi-random builds lean toward their items, from 0 (as random
+ * builds, though drawn in another order) to 10; 1 by default. See
+ * leekrl_build_semi_random.
  */
 typedef struct {
     double skew;
     double weights[LEEKRL_STAT_COUNT];
+    double tilt;
 } leekrl_build_options;
 
 void leekrl_build_options_init(leekrl_build_options *options);
@@ -67,6 +72,37 @@ void leekrl_build_pool_destroy(leekrl_build_pool *pool);
  */
 int leekrl_build_random(const leekrl_build_pool *pool, const leekrl_build_options *options,
                         uint64_t *rng, leekrl_build *build);
+
+/*
+ * Draw a legal build whose parts suit each other more often than random ones,
+ * from the game data and rules alone. Strength, wisdom, resistance, science and
+ * magic are only useful through items: a build's items depend on those their
+ * effects scale with (damage: strength, and wisdom, which makes the caster steal
+ * life; heals and vitality: wisdom; buffs, aftereffect and nova: science;
+ * shields: resistance; poison, shackles and superinfection: magic; damage
+ * return: agility; life damage: life). In this order, with t the tilt of the
+ * options, so that a tilt of 0 draws as random builds do:
+ *
+ * - weapons: a weapon of level L is 1 + 1.5 t (L - 1) / 300 as likely as one of
+ *   level 1, still at most one legendary;
+ * - chips: uniform, as many as the base RAM allows;
+ * - components: one at a time, a component that another one dominates (as much
+ *   of every characteristic, more of one, those only useful through items that
+ *   no item depends on aside) is 10^-t as likely as the others while one that
+ *   dominates it can still be drawn;
+ * - chips: uniform, as many as the RAM of the components allows;
+ * - capital: as for random builds, with a skew divided by 1 + t, and the share
+ *   of each characteristic multiplied by 1 + 6 t f, f the part of the items' TP
+ *   cost spent on effects that scale with it, or by 10^-t + 6 t f for one only
+ *   useful through items that none depends on; TP, which any item takes, by
+ *   1 + 6 t c, c the mean TP cost of the items over that of all items;
+ * - chips: uniform, as many as the RAM bought allows.
+ *
+ * Same contract as leekrl_build_random.
+ */
+int leekrl_build_semi_random(const leekrl_build_pool *pool,
+                             const leekrl_build_options *options, uint64_t *rng,
+                             leekrl_build *build);
 
 /* Returns 1 if the build follows the rules above and the pool, with at most as
  * many chips as allowed. Else returns 0 and describes the problem. */

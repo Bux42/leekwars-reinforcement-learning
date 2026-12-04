@@ -152,8 +152,9 @@ count and a first seed to run more: `test_stepping 5000 1`.
 ### Batched self-play environment
 
 `leekrl/vec.h` plays many 1v1 fights side by side with several threads, the agent
-controlling both teams. Finished fights are replaced at once, with random builds or,
-for 10% of the sides by default, a known build. Results depend on the seed and the
+controlling both teams. Finished fights are replaced at once, with drawn builds or,
+for 10% of the sides by default, a known build. Half of the drawn builds are random, the
+other half semi-random (`semi_random`, see Builds). Results depend on the seed and the
 actions, never on the number of threads.
 
 `python/leekrl` wraps it, with NumPy arrays written directly by C:
@@ -224,7 +225,8 @@ at each decision).
 
 `python -m leekrl.show_builds` writes another one about the random builds of training fights.
 `python -m leekrl.dump_builds --count 1000` writes them as JSON (`runs/builds.json`), known
-builds among them as often as in training, with everything about each: see its docstring.
+and semi-random builds among them as often as in training, with everything about each: see
+its docstring.
 
 ### Builds
 
@@ -232,6 +234,12 @@ builds among them as often as in training, with everything about each: see its d
 state, validates builds and converts them to generator entities. Capital costs
 mirror the game client's `costs.ts`. `leekrl_build_options` sets how specialized
 builds are and which characteristics receive capital.
+
+Semi-random builds (`leekrl_build_semi_random`) draw their weapons and chips first, then
+lean the rest toward them, from the game data and rules alone: components that another
+one dominates are rarer, higher level weapons a little likelier, capital goes more to the
+characteristics the items scale with and to TP, less to those no item uses. The tilt of
+the options sets how much, from 0 (as random builds) to 10; 1 by default.
 
 `leekrl/rules.h` lists the items excluded from 1v1 fights.
 

@@ -31,6 +31,7 @@ typedef struct {
     int threads;              /* the calling thread included */
     uint64_t seed;
     double known_probability; /* chance of a known build, for each side alone */
+    double semi_random;       /* share of the other builds drawn semi-random, see build.h */
     int known_sides[2];       /* for each team, a known build + 1 that it always plays, or 0 */
     int skip_forced;          /* end turns that have no other legal action */
     leekrl_trim trim;         /* casts that are not legal actions */
@@ -42,8 +43,9 @@ typedef struct {
 } leekrl_vec_options;
 
 /*
- * 1 env, 1 thread, seed 0, 10% of known builds, forced turns skipped, useless and
- * harmful casts masked, the enemy faced, moves not repeated.
+ * 1 env, 1 thread, seed 0, 10% of known builds, half of the others semi-random,
+ * forced turns skipped, useless and harmful casts masked, the enemy faced, moves not
+ * repeated.
  *
  * Facing the enemy: observations and actions are turned by the symmetry that brings
  * the enemy leek to 0 <= dy <= dx, see leekrl/symmetry.h. The game does not depend on

@@ -21,7 +21,7 @@ class Build(Structure):
 
 
 class BuildOptions(Structure):
-    _fields_ = [("skew", c_double), ("weights", c_double * len(STATS))]
+    _fields_ = [("skew", c_double), ("weights", c_double * len(STATS)), ("tilt", c_double)]
 
 
 class RewardOptions(Structure):
@@ -32,7 +32,8 @@ class RewardOptions(Structure):
 
 class VecOptions(Structure):
     _fields_ = [("envs", c_int), ("threads", c_int), ("seed", c_uint64),
-                ("known_probability", c_double), ("known_sides", c_int * 2),
+                ("known_probability", c_double), ("semi_random", c_double),
+                ("known_sides", c_int * 2),
                 ("skip_forced", c_int),
                 ("trim", c_int), ("face_enemy", c_int), ("repeat_moves", c_int),
                 ("sight", c_int),
@@ -123,6 +124,8 @@ def _declare(library):
         "leekrl_build_options_init": (None, [POINTER(BuildOptions)]),
         "leekrl_build_random": (c_int, [c_void_p, POINTER(BuildOptions), POINTER(c_uint64),
                                         POINTER(Build)]),
+        "leekrl_build_semi_random": (c_int, [c_void_p, POINTER(BuildOptions),
+                                             POINTER(c_uint64), POINTER(Build)]),
         "leekrl_build_pool_create": (c_void_p, [c_void_p]),
         "leekrl_build_pool_destroy": (None, [c_void_p]),
         "leekrl_action_catalog_create_without": (c_int, [POINTER(c_int), c_size_t,

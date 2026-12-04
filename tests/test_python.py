@@ -94,6 +94,17 @@ class PythonTests(unittest.TestCase):
         for build in described:
             self.assertEqual((len(build["components"]), len(build["weapons"])), (8, 4))
             self.assertLessEqual(len(build["chips"]), max(0, build["stats"]["ram"]))
+        # Semi-random ones too, half of them by default.
+        from leekrl.builds import drawn_builds
+        drawn = drawn_builds(200, seed=7)
+        self.assertEqual({source for source, _ in drawn}, {"random", "semi-random"})
+        self.assertEqual([(s, describe(b)) for s, b in drawn],
+                         [(s, describe(b)) for s, b in drawn_builds(200, seed=7)])
+        known = [(str(i), 1, b) for i, (_, b) in enumerate(drawn)]
+        with VecEnv(1, known_builds=known):
+            pass
+        self.assertEqual({s for s, _ in drawn_builds(50, seed=7, semi_random=1)},
+                         {"semi-random"})
         table = {"a": (5, 2, True, 100, 0), "b": (4, 1, False, 0, 50)}
         build = {"stats": {"tp": 15, "strength": 100, "magic": 0},
                  "weapons": ["a", "unknown"], "chips": ["b"]}
@@ -433,6 +444,8 @@ class PythonTests(unittest.TestCase):
             VecEnv(1, rewards={"unknown": 1})
         with self.assertRaises(ValueError):
             VecEnv(1, stat_weights={"luck": 1})
+        with self.assertRaises(ValueError):
+            VecEnv(1, semi_random=1.5)
         env = VecEnv(2)
         with self.assertRaisesRegex(RuntimeError, "not reset"):
             env.step(np.zeros(2, np.int32))
@@ -496,13 +509,14 @@ class PythonTests(unittest.TestCase):
                 VecEnv(1, known_builds=builds, known_sides=wrong)
 
     def test_dump_builds(self):
-        """The builds of training as JSON: random and known, legal, judged on the bars."""
+        """The builds of training as JSON: random, semi-random and known, legal, judged on the
+        bars."""
         from leekrl.dump_builds import MEASURES, dump
         data = json.loads(json.dumps(dump(60, seed=3, known_probability=0.3)))
         self.assertEqual(sorted(data), ["bars", "builds", "components", "items", "known", "meta"])
         builds = data["builds"]
         self.assertEqual([b["index"] for b in builds], list(range(60)))
-        self.assertEqual({b["source"] for b in builds}, {"random", "known"})
+        self.assertEqual({b["source"] for b in builds}, {"random", "semi-random", "known"})
         names = {b["name"] for b in data["known"]}
         for build in builds + data["known"]:
             self.assertEqual(build["capital_spent"], 1780)
@@ -510,7 +524,7 @@ class PythonTests(unittest.TestCase):
             self.assertEqual(len(build["weapons"]), 4)
             self.assertTrue(set(build["weapons"] + build["chips"]) <= set(data["items"]))
             self.assertTrue({c["name"] for c in build["components"]} <= set(data["components"]))
-            if build["source"] == "random":
+            if build["source"] != "known":
                 self.assertTrue(all(c["alteration"] == {} for c in build["components"]))
             self.assertEqual(build["source"] == "known", build["name"] in names)
             self.assertEqual(build["reaches_bars"]["all"],

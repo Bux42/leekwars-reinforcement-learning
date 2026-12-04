@@ -702,8 +702,8 @@ class LearnerTests(unittest.TestCase):
         """What the settings of older runs do not say."""
         from leekrl.train import world
         self.assertEqual(world({"skew": 3.0}), {
-            "known_probability": 0.01, "skew": 3.0, "trim": "useless", "face_enemy": False,
-            "repeat_moves": True, "sight": False})
+            "known_probability": 0.01, "semi_random": 0.0, "tilt": 1.0, "skew": 3.0,
+            "trim": "useless", "face_enemy": False, "repeat_moves": True, "sight": False})
         with tempfile.TemporaryDirectory() as folder:
             train(small(updates=1, save_every=1), folder)
             with self.assertRaisesRegex(ValueError, "turned otherwise"):

@@ -26,6 +26,9 @@ const leekrl_component *leekrl_components(size_t *count);
 /* Legendary weapons are called forgotten in the game data. */
 int leekrl_weapon_forgotten(int item_id);
 
+/* The level from which a weapon can be equipped, or 0 for an unknown weapon. */
+int leekrl_weapon_level(int item_id);
+
 /*
  * Register the build-time item snapshot in empty generator registries.
  * The bulb registry must also be empty: the generator cannot enumerate it.

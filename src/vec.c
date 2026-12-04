@@ -108,6 +108,7 @@ void leekrl_vec_options_init(leekrl_vec_options *options)
     options->envs = 1;
     options->threads = 1;
     options->known_probability = 0.1;
+    options->semi_random = 0.5;
     options->skip_forced = 1;
     options->trim = LEEKRL_TRIM_HARMFUL;
     options->face_enemy = 1;
@@ -165,6 +166,9 @@ static int choose_build(environment *env, int team, leekrl_build *build)
         env->known[team] = i + 1;
         return 1;
     }
+    /* Without semi-random builds, random ones are drawn as they were before them. */
+    if (vec->options.semi_random > 0 && draw_unit(&env->rng) < vec->options.semi_random)
+        return leekrl_build_semi_random(vec->pool, &vec->options.builds, &env->rng, build);
     return leekrl_build_random(vec->pool, &vec->options.builds, &env->rng, build);
 }
 
@@ -1071,7 +1075,8 @@ leekrl_vec *leekrl_vec_create(const leekrl_vec_options *options,
     if (error && error_size) error[0] = 0;
     if (!options || !buffers || options->envs < 1 || options->envs > 1 << 20 ||
         options->threads < 1 || !(options->known_probability >= 0) ||
-        options->known_probability > 1 || (unsigned)options->trim > LEEKRL_TRIM_HARMFUL ||
+        options->known_probability > 1 || !(options->semi_random >= 0) ||
+        options->semi_random > 1 || (unsigned)options->trim > LEEKRL_TRIM_HARMFUL ||
         !leekrl_reward_options_valid(&options->rewards) ||
         !buffers->floats || !buffers->legal || !buffers->legal_counts || !buffers->held ||
         !buffers->held_counts || !buffers->place || !buffers->symmetry || !buffers->rewards ||

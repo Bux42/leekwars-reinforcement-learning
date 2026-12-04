@@ -5,6 +5,8 @@ import ctypes
 import json
 from pathlib import Path
 
+import numpy as np
+
 from .native import ROOT, STATS, Build, BuildOptions, library
 
 
@@ -95,8 +97,15 @@ def load_known_builds(path=None, data=ROOT):
 
 
 def random_builds(count, seed=1, skew=None):
-    """Builds drawn as for training fights, where known builds are not used."""
+    """Random builds, as training fights draw them (without semi-random ones)."""
+    return [build for _, build in drawn_builds(count, seed, skew, semi_random=0)]
+
+
+def drawn_builds(count, seed=1, skew=None, semi_random=0.5, tilt=None):
+    """Builds drawn as for training fights where known builds are not used, each with how:
+    ("random" or "semi-random", build). semi_random: the share of semi-random ones."""
     lib = library()
+    rng = np.random.default_rng(seed)
     excluded = ctypes.POINTER(ctypes.c_int)(ctypes.c_int.in_dll(lib,
                                                                "leekrl_solo_excluded_items"))
     size = ctypes.c_size_t.in_dll(lib, "leekrl_solo_excluded_count")
@@ -105,6 +114,8 @@ def random_builds(count, seed=1, skew=None):
     lib.leekrl_build_options_init(ctypes.byref(options))
     if skew is not None:
         options.skew = skew
+    if tilt is not None:
+        options.tilt = tilt
     if lib.leekrl_action_catalog_create_without(excluded, size, ctypes.byref(catalog)):
         raise RuntimeError("cannot list the actions")
     try:
@@ -113,10 +124,11 @@ def random_builds(count, seed=1, skew=None):
             raise RuntimeError("cannot list the items")
         for _ in range(count):
             build = Build()
-            if not lib.leekrl_build_random(pool, ctypes.byref(options), ctypes.byref(state),
-                                           ctypes.byref(build)):
+            semi = semi_random > 0 and rng.random() < semi_random
+            draw = lib.leekrl_build_semi_random if semi else lib.leekrl_build_random
+            if not draw(pool, ctypes.byref(options), ctypes.byref(state), ctypes.byref(build)):
                 raise RuntimeError("cannot draw a build")
-            builds.append(build)
+            builds.append(("semi-random" if semi else "random", build))
     finally:
         if pool:
             lib.leekrl_build_pool_destroy(pool)

@@ -10,7 +10,7 @@ def weapon():
         "id": 15, "item": 108, "name": 'sword?"',
         "cost": 5, "min_range": 1, "max_range": 1,
         "launch_type": 1, "area": 1, "los": True, "template": 15,
-        "max_uses": 2, "effects": [], "passive_effects": [], "forgotten": False,
+        "max_uses": 2, "effects": [], "passive_effects": [], "forgotten": False, "level": 1,
     }
 
 
@@ -35,6 +35,15 @@ class SnapshotGeneratorTests(unittest.TestCase):
         other.update(id=16, item=109, name="other", template=16, forgotten=True)
         source = generate([weapon(), other], [], [], [], "hash")
         self.assertIn("forgotten[] = {109, 0};", source)
+
+    def test_weapon_levels_are_listed(self):
+        other = copy.deepcopy(weapon())
+        other.update(id=16, item=109, name="other", template=16, level=250)
+        source = generate([weapon(), other], [], [], [], "hash")
+        self.assertIn("levels[][2] = {{108, 1}, {109, 250}};", source)
+        other["level"] = 0
+        with self.assertRaisesRegex(ValueError, "level"):
+            generate([weapon(), other], [], [], [], "hash")
 
     def test_component_stats_follow_the_enum_order(self):
         component = {"id": 7, "name": "plate", "stats": [["mp", -1], ["life", 300]]}

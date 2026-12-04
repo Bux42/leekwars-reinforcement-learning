@@ -117,8 +117,8 @@ class VecEnv:
 
     def __init__(self, envs, threads=None, seed=0, known_builds=(), known_probability=None,
                  skip_forced=None, trim=None, face_enemy=None, repeat_moves=None, skew=None,
-                 stat_weights=None, rewards=None, dense_map=False, sight=False,
-                 known_sides=None, allocate=np.zeros):
+                 semi_random=None, tilt=None, stat_weights=None, rewards=None,
+                 dense_map=False, sight=False, known_sides=None, allocate=np.zeros):
         self._lib = library()
         self._vec = None
         self._branches = self._original = None
@@ -140,8 +140,9 @@ class VecEnv:
                 raise ValueError(f"trim must be one of {', '.join(TRIMS)}, not {trim!r}")
             options.trim = TRIMS.index(trim)
         for name, value in (("known_probability", known_probability),
-                            ("skip_forced", skip_forced), ("face_enemy", face_enemy),
-                            ("repeat_moves", repeat_moves), ("sight", sight)):
+                            ("semi_random", semi_random), ("skip_forced", skip_forced),
+                            ("face_enemy", face_enemy), ("repeat_moves", repeat_moves),
+                            ("sight", sight)):
             if value is not None:
                 setattr(options, name, value)
         if known_sides is not None:
@@ -154,6 +155,8 @@ class VecEnv:
             options.known_sides[:] = [0 if side is None else side + 1 for side in known_sides]
         if skew is not None:
             options.builds.skew = skew
+        if tilt is not None:
+            options.builds.tilt = tilt
         for stat, weight in (stat_weights or {}).items():
             options.builds.weights[STATS.index(stat)] = weight
         for name, value in (rewards or {}).items():

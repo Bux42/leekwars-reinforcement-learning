@@ -3,8 +3,9 @@
     python -m leekrl.dump_builds --count 1000 --out runs/builds.json
 
 Each pick is drawn as a side of a training fight is: a known build with the probability of
-training (by weight among them), else a random build from the same generator and settings.
-The same distribution as training, not the very builds of a run.
+training (by weight among them), else a semi-random build as often as in training, else a
+random build, from the same generators and settings. The same distribution as training, not
+the very builds of a run.
 
 The file holds:
   meta        settings, the game data's hash, the order of characteristics
@@ -14,9 +15,9 @@ The file holds:
   known       the known builds, described like the picks
   builds      the picks
 
-Each build: source ("random" or "known"), name for known ones, final characteristics,
+Each build: source ("random", "semi-random" or "known"), name for known ones, final characteristics,
 points bought and capital spent on each, components (each with its alteration: what it
-adds to or removes from characteristics, {} if not altered; random builds have none), weapons,
+adds to or removes from characteristics, {} if not altered; drawn builds have none), weapons,
 chips, RAM, legendary weapons, damaging items by the characteristic they scale with
 (direct damage: strength, poison and superinfection: magic, nova damage: science), the
 effective attack (the characteristic its damaging items scale with, on average), the best
@@ -33,7 +34,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .builds import describe, load_known_builds, random_builds
+from .builds import describe, drawn_builds, load_known_builds
 from .native import ROOT, STATS, library
 from .show_builds import attacks, best_turn
 
@@ -134,7 +135,8 @@ def complete(build, items, damage_table, source, name=None, components=None):
         "best_turn": {"damage": round(damage), "items": [list(u) for u in used]}}
 
 
-def dump(count, seed=1, known_probability=0.1, skew=None, known_file=None):
+def dump(count, seed=1, known_probability=0.1, skew=None, known_file=None, semi_random=0.5,
+         tilt=None):
     items, damage_table = item_table(), attacks()
     known = load_known_builds(known_file)
     parts = known_components(known_file)
@@ -152,7 +154,7 @@ def dump(count, seed=1, known_probability=0.1, skew=None, known_file=None):
 
     rng = np.random.default_rng(seed)
     weights = np.array([w for _, w, _ in known], float)
-    pool = iter(random_builds(count, seed, skew))
+    pool = iter(drawn_builds(count, seed, skew, semi_random, tilt))
     builds = []
     for index in range(count):
         if known and rng.random() < known_probability:
@@ -160,11 +162,13 @@ def dump(count, seed=1, known_probability=0.1, skew=None, known_file=None):
             entry = complete(known[k][2], items, damage_table, "known", known[k][0],
                              parts[known[k][0]])
         else:
-            entry = complete(next(pool), items, damage_table, "random")
+            source, build = next(pool)
+            entry = complete(build, items, damage_table, source)
         builds.append(judged({"index": index, **entry}))
     return {
         "meta": {"generated": time.strftime("%Y-%m-%d %H:%M:%S"), "count": count, "seed": seed,
-                 "known_probability": known_probability,
+                 "known_probability": known_probability, "semi_random": semi_random,
+                 "tilt": tilt if tilt is not None else "training's (1.0)",
                  "skew": skew if skew is not None else "training's (2.0)",
                  "stats": list(STATS), "capital": 1780, "level": 301,
                  "data_hash": library().leekrl_item_snapshot_hash().decode(),
@@ -180,9 +184,13 @@ def main():
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--known-probability", type=float, default=0.1)
     parser.add_argument("--skew", type=float, help="that of training by default")
+    parser.add_argument("--semi-random", type=float, default=0.5,
+                        help="share of semi-random builds among the drawn ones")
+    parser.add_argument("--tilt", type=float, help="that of training by default")
     parser.add_argument("--out", default=str(ROOT / "runs" / "builds.json"))
     options = parser.parse_args()
-    data = dump(options.count, options.seed, options.known_probability, options.skew)
+    data = dump(options.count, options.seed, options.known_probability, options.skew,
+                semi_random=options.semi_random, tilt=options.tilt)
     path = Path(options.out)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=1, ensure_ascii=False), "utf-8")

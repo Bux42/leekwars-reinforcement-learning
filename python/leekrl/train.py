@@ -43,6 +43,8 @@ class Config:
     env_threads: int = 16
     known_builds: str = ""         # file, builds/known_builds.json by default
     known_probability: float = 0.1
+    semi_random: float = 0.5       # share of the other builds drawn semi-random
+    tilt: float = 1.0              # how much semi-random builds lean toward their items
     skew: float = 2.0
     trim: str = "harmful"          # casts masked: nothing, useless, or harmful ones too
     face_enemy: bool = True        # turn the world so that the enemy leek is always there
@@ -99,7 +101,7 @@ class Config:
 def world(config):
     """Settings of the environment, from those of a run, as a dictionary. Those that older
     runs do not give are what they did."""
-    old = {"known_probability": 0.01, "skew": 2.0, "trim": "useless", "face_enemy": False,
+    old = {"known_probability": 0.01, "semi_random": 0.0, "tilt": 1.0, "skew": 2.0, "trim": "useless", "face_enemy": False,
            "repeat_moves": True, "sight": False}
     return {name: config.get(name, value) for name, value in old.items()}
 

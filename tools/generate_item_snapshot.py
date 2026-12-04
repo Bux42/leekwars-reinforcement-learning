@@ -234,10 +234,20 @@ def forgotten_ids(weapons):
             if boolean(weapon["forgotten"], f"weapon {weapon['id']} forgotten")]
 
 
+def weapon_levels(weapons):
+    rows = []
+    for weapon in weapons:
+        item = integer(weapon["item"], "weapon item", 1)
+        level = integer(weapon["level"], f"weapon {weapon['id']} level", 1)
+        rows.append(f"{{{item}, {level}}}")
+    return rows
+
+
 def generate(weapons, chips, summons, components, snapshot_hash):
     declarations, refs = [], set()
     components_c = component_rows(components)
     forgotten = forgotten_ids(weapons)
+    levels = weapon_levels(weapons)
     weapon_lines, _ = item_lines(weapons, True, declarations, refs)
     chip_lines, chip_ids = item_lines(chips, False, declarations, refs)
     bulb_lines, bulb_ids = summon_lines(summons, chip_ids)
@@ -268,6 +278,7 @@ static const leekrl_component components[] = {{
 {("," + chr(10)).join(components_c) or '    {0}'}
 }};
 static const int forgotten[] = {{{', '.join(map(str, forgotten + [0]))}}};
+static const int levels[][2] = {{{', '.join(levels) or '{0, 0}'}}};
 
 const leekrl_component *leekrl_components(size_t *count) {{
     if (count) *count = {len(components_c)};
@@ -278,6 +289,13 @@ int leekrl_weapon_forgotten(int item_id) {{
     size_t i;
     for (i = 0; i < {len(forgotten)}; ++i)
         if (forgotten[i] == item_id) return 1;
+    return 0;
+}}
+
+int leekrl_weapon_level(int item_id) {{
+    size_t i;
+    for (i = 0; i < {len(levels)}; ++i)
+        if (levels[i][0] == item_id) return levels[i][1];
     return 0;
 }}
 
