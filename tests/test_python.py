@@ -495,6 +495,70 @@ class PythonTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 VecEnv(1, known_builds=builds, known_sides=wrong)
 
+    def test_dump_builds(self):
+        """The builds of training as JSON: random and known, legal, judged on the bars."""
+        from leekrl.dump_builds import MEASURES, dump
+        data = json.loads(json.dumps(dump(60, seed=3, known_probability=0.3)))
+        self.assertEqual(sorted(data), ["bars", "builds", "components", "items", "known", "meta"])
+        builds = data["builds"]
+        self.assertEqual([b["index"] for b in builds], list(range(60)))
+        self.assertEqual({b["source"] for b in builds}, {"random", "known"})
+        names = {b["name"] for b in data["known"]}
+        for build in builds + data["known"]:
+            self.assertEqual(build["capital_spent"], 1780)
+            self.assertLessEqual(build["chip_count"], build["ram"])
+            self.assertEqual(len(build["weapons"]), 4)
+            self.assertTrue(set(build["weapons"] + build["chips"]) <= set(data["items"]))
+            self.assertTrue({c["name"] for c in build["components"]} <= set(data["components"]))
+            if build["source"] == "random":
+                self.assertTrue(all(c["alteration"] == {} for c in build["components"]))
+            self.assertEqual(build["source"] == "known", build["name"] in names)
+            self.assertEqual(build["reaches_bars"]["all"],
+                             all(build["reaches_bars"][k] for k in MEASURES))
+        # Each component keeps its own alteration; they add up to the build's.
+        from leekrl import load_known_builds
+        from leekrl.native import STATS
+        totals = {name: dict(zip(STATS, build.altered)) for name, _, build in load_known_builds()}
+        for build in data["known"]:
+            summed = {}
+            for component in build["components"]:
+                for stat, value in component["alteration"].items():
+                    summed[stat] = summed.get(stat, 0) + value
+            self.assertEqual({k: v for k, v in summed.items() if v},
+                             {k: v for k, v in totals[build["name"]].items() if v})
+        # Known builds reach the bars they set.
+        self.assertTrue(all(b["reaches_bars"]["all"] for b in data["known"]))
+
+    def test_sides_per_environment(self):
+        """Each environment can play its own pair of known builds."""
+        builds = load_known_builds()
+        n = len(builds)
+        with VecEnv(6, seed=3, known_builds=builds, known_probability=0) as env:
+            first, second = [0, 1, 2, n - 1, -1, 0], [n - 1, 0, 2, 1, -1, -1]
+            env.set_sides(np.arange(6), first, second)
+            env.reset()
+            seen, known = np.zeros(6, bool), np.zeros((6, 2))
+            while not seen.all():
+                env.step(np.zeros(6, np.int32))
+                ended = (env.done == 1) & ~seen
+                known[ended] = env.episode[ended][:, 8:10]
+                seen |= env.done == 1
+            np.testing.assert_array_equal(known, np.array([first, second]).T + 1)
+            with self.assertRaises(ValueError):
+                env.set_sides(0, n, 0)
+
+    def test_known_files(self):
+        """Known builds come from both files, unusual ones after the others."""
+        from leekrl.builds import KNOWN_FILES, known_files
+        files = known_files()
+        self.assertEqual([f.name for f in files], list(KNOWN_FILES))
+        names = [name for name, _, _ in load_known_builds()]
+        per_file = [[name for name, _, _ in load_known_builds(f)] for f in files]
+        self.assertEqual(names, per_file[0] + per_file[1])
+        self.assertEqual(len(names), len(set(names)))
+        joined = ",".join(str(f) for f in reversed(files))
+        self.assertEqual([n for n, _, _ in load_known_builds(joined)], per_file[1] + per_file[0])
+
     def test_wrong_known_builds(self):
         source = json.loads((ROOT / "builds" / "known_builds.example.json").read_text("utf8"))
 

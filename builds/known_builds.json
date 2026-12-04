@@ -1,167 +1,776 @@
 {
   "builds": [
     {
-      "name": "capitaine_mamene_strenght",
+      "name": "Hakushi",
       "weight": 1.0,
+      "leek": 44873,
+      "rank": 1,
+      "talent": 4002,
+      "fight": 55354182,
+      "loadout": "Solo",
       "characteristics": {
-        "life": 1330,
-        "magic": 50,
-        "strength": 620,
-        "frequency": 225,
-        "wisdom": 120,
-        "cores": 9,
-        "agility": 540,
-        "ram": 20,
-        "resistance": 90,
-        "mp": 6,
-        "science": 630,
-        "tp": 29
+        "life": 2864,
+        "strength": 636,
+        "wisdom": 398,
+        "agility": 253,
+        "resistance": 14,
+        "science": 650,
+        "magic": 0,
+        "frequency": 157,
+        "cores": 13,
+        "ram": 23,
+        "tp": 31,
+        "mp": 8
       },
       "components": [
-        "nuclear_core",
-        "motherboard3",
-        "ram3",
-        "power_supply",
-        "blue_plum",
-        "neural_core_pro",
-        "chestnut",
-        "thokozani"
-      ],
-      "weapons": ["rhino", "katana", "heavy_sword", "revoked_m_laser"],
-      "chips": [
-        "flash",
-        "lightning",
-        "regeneration",
-        "thorn",
-        "mirror",
-        "bramble",
-        "protein",
-        "motivation",
-        "stretching",
-        "prism",
-        "steroid",
-        "adrenaline",
-        "reflexes",
-        "seven_league_boots",
-        "doping",
-        "rage",
-        "liberation",
-        "jump",
-        "inversion",
-        "teleportation"
-      ]
-    },
-    {
-      "name": "Astheo solo",
-      "weight": 1.0,
-      "characteristics": {
-        "life": 3327,
-        "strength": 0,
-        "wisdom": 203,
-        "agility": 238,
-        "resistance": 0,
-        "science": 0,
-        "magic": 1141,
-        "frequency": 100,
-        "cores": 17,
-        "ram": 19,
-        "tp": 26,
-        "mp": 5
-      },
-      "components": [
-        {
-          "name": "hokajin",
-          "stats": {
-            "life": 3,
-            "agility": -1,
-            "resistance": -70,
-            "magic": 52
-          }
-        },
         {
           "name": "thokozani",
           "stats": {
-            "strength": -50,
+            "strength": 79,
+            "wisdom": 1,
+            "agility": 3,
             "resistance": -50,
-            "science": -50,
-            "magic": 82
+            "science": -11,
+            "magic": -50
           }
         },
         {
-          "name": "chiyembekezo",
+          "name": "quince",
           "stats": {
-            "life": 1,
-            "agility": 2,
-            "magic": 37
+            "life": -37,
+            "wisdom": 10,
+            "resistance": -26,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "wisdom": 1,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 2,
+            "tp": 1
+          }
+        },
+        {
+          "name": "neural_core_pro",
+          "stats": {
+            "science": 5,
+            "frequency": -19,
+            "tp": 1
+          }
+        },
+        {
+          "name": "gyroscope",
+          "stats": {
+            "strength": 49,
+            "resistance": -40,
+            "science": 6
           }
         },
         {
           "name": "motherboard3",
           "stats": {
-            "life": 43,
+            "life": 51,
+            "wisdom": -4,
+            "science": -1,
+            "frequency": -4,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "tp": 1
+          }
+        }
+      ],
+      "weapons": [
+        "lightninger",
+        "quantum_rifle",
+        "m_laser",
+        "revoked_m_laser"
+      ],
+      "chips": [
+        "protein",
+        "seven_league_boots",
+        "leather_boots",
+        "adrenaline",
+        "rage",
+        "steroid",
+        "reflexes",
+        "rockfall",
+        "lightning",
+        "liberation",
+        "regeneration",
+        "meteorite",
+        "teleportation",
+        "armoring",
+        "inversion",
+        "metallic_bulb",
+        "remission",
+        "antidote",
+        "jump",
+        "elevation",
+        "knowledge",
+        "serum",
+        "manumission"
+      ]
+    },
+    {
+      "name": "Plak",
+      "weight": 1.0,
+      "leek": 38978,
+      "rank": 2,
+      "talent": 3969,
+      "fight": 55338008,
+      "loadout": "Armure science solo",
+      "characteristics": {
+        "life": 2836,
+        "strength": 618,
+        "wisdom": 373,
+        "agility": 255,
+        "resistance": 379,
+        "science": 449,
+        "magic": 0,
+        "frequency": 131,
+        "cores": 12,
+        "ram": 23,
+        "tp": 31,
+        "mp": 8
+      },
+      "components": [
+        {
+          "name": "thokozani",
+          "stats": {
+            "strength": 56,
+            "wisdom": 4,
+            "agility": 5,
+            "resistance": 2,
+            "science": -2,
+            "magic": -50
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "life": -6,
+            "wisdom": -7,
+            "resistance": 2,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 8,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "life": -24,
+            "science": 2,
+            "frequency": -18,
+            "tp": 1
+          }
+        },
+        {
+          "name": "chestnut",
+          "stats": {
+            "life": -1,
+            "strength": 41,
+            "resistance": -1
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "wisdom": -1,
+            "science": -1,
+            "frequency": -1,
+            "tp": 1
+          }
+        },
+        {
+          "name": "gyroscope",
+          "stats": {
+            "life": 2,
+            "strength": 26,
+            "resistance": 6,
+            "science": 12
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "life": -3,
+            "wisdom": -13,
+            "science": -2,
+            "tp": 1
+          }
+        }
+      ],
+      "weapons": [
+        "lightninger",
+        "quantum_rifle",
+        "m_laser",
+        "revoked_m_laser"
+      ],
+      "chips": [
+        "protein",
+        "seven_league_boots",
+        "leather_boots",
+        "adrenaline",
+        "rage",
+        "armor",
+        "wall",
+        "steroid",
+        "reflexes",
+        "fortress",
+        "lightning",
+        "liberation",
+        "regeneration",
+        "meteorite",
+        "teleportation",
+        "inversion",
+        "remission",
+        "solidification",
+        "antidote",
+        "jump",
+        "elevation",
+        "knowledge",
+        "manumission"
+      ]
+    },
+    {
+      "name": "Matux",
+      "weight": 1.0,
+      "leek": 20239,
+      "rank": 3,
+      "talent": 3880,
+      "fight": 55352914,
+      "loadout": "Solo anti-tank",
+      "characteristics": {
+        "life": 2889,
+        "strength": 717,
+        "wisdom": 468,
+        "agility": 327,
+        "resistance": 18,
+        "science": 2,
+        "magic": 0,
+        "frequency": 100,
+        "cores": 10,
+        "ram": 24,
+        "tp": 33,
+        "mp": 8
+      },
+      "components": [
+        {
+          "name": "ram3",
+          "stats": {
+            "life": -2,
+            "wisdom": 3,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "life": 19,
+            "wisdom": 16,
             "science": -20,
             "frequency": -30,
             "tp": 1
           }
         },
         {
-          "name": "uzoma",
+          "name": "motherboard2",
           "stats": {
-            "life": 4,
-            "agility": -3,
-            "magic": 30
+            "life": 10,
+            "science": -20,
+            "frequency": -20,
+            "tp": 1
           }
         },
         {
-          "name": "hylocereus",
+          "name": "ssd",
           "stats": {
-            "life": 41,
+            "life": -19,
             "wisdom": -7,
-            "magic": 31
+            "science": -30,
+            "tp": 1
+          }
+        },
+        {
+          "name": "chestnut",
+          "stats": {
+            "life": -6,
+            "strength": 43,
+            "resistance": -22
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "life": -5,
+            "wisdom": 5,
+            "resistance": -40,
+            "tp": 1
+          }
+        },
+        {
+          "name": "thokozani",
+          "stats": {
+            "strength": 72,
+            "wisdom": 1,
+            "resistance": -50,
+            "science": -50,
+            "magic": -50
+          }
+        },
+        {
+          "name": "elinvar_spring",
+          "stats": {
+            "life": -8,
+            "strength": 42,
+            "agility": -3,
+            "resistance": -20,
+            "science": 2
+          }
+        }
+      ],
+      "weapons": [
+        "lightninger",
+        "neutrino",
+        "glowing_saber",
+        "mysterious_electrisor"
+      ],
+      "chips": [
+        "protein",
+        "leather_boots",
+        "adrenaline",
+        "steroid",
+        "warm_up",
+        "iceberg",
+        "rockfall",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "inversion",
+        "metallic_bulb",
+        "remission",
+        "thorn",
+        "mirror",
+        "jump",
+        "elevation",
+        "knowledge",
+        "grapple",
+        "savant_bulb",
+        "serum",
+        "bramble",
+        "prism"
+      ]
+    },
+    {
+      "name": "Hakuko",
+      "weight": 1.0,
+      "leek": 45201,
+      "rank": 4,
+      "talent": 3817,
+      "fight": 55337977,
+      "loadout": "Armure science solo",
+      "characteristics": {
+        "life": 2911,
+        "strength": 594,
+        "wisdom": 410,
+        "agility": 249,
+        "resistance": 402,
+        "science": 466,
+        "magic": 0,
+        "frequency": 110,
+        "cores": 12,
+        "ram": 24,
+        "tp": 31,
+        "mp": 8
+      },
+      "components": [
+        {
+          "name": "quince",
+          "stats": {
+            "life": -19,
+            "wisdom": 1,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "life": -2,
+            "wisdom": -2,
+            "science": -6,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "science": -2,
+            "frequency": -20,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "life": 49,
+            "wisdom": 2,
+            "science": 6,
+            "frequency": -30,
+            "tp": 1
+          }
+        },
+        {
+          "name": "neural_core_pro",
+          "stats": {
+            "frequency": -20,
+            "tp": 1
+          }
+        },
+        {
+          "name": "thokozani",
+          "stats": {
+            "strength": 60,
+            "wisdom": -1,
+            "agility": -1,
+            "resistance": 5,
+            "science": 8,
+            "magic": -50
           }
         },
         {
           "name": "ram3",
           "stats": {
-            "life": 30,
-            "ram": 1
+            "life": 8,
+            "tp": 1
           }
         },
         {
-          "name": "core3",
+          "name": "gyroscope",
           "stats": {
-            "magic": 9,
-            "frequency": -30,
-            "tp": 1
+            "strength": 24,
+            "resistance": 7
           }
         }
       ],
-      "weapons": ["double_gun", "flame_thrower", "gazor", "plutonium_bazooka"],
+      "weapons": [
+        "lightninger",
+        "m_laser",
+        "quantum_rifle",
+        "mysterious_electrisor"
+      ],
       "chips": [
-        "vaccine",
-        "leather_boots",
+        "protein",
+        "seven_league_boots",
+        "adrenaline",
+        "rage",
+        "armor",
+        "wall",
+        "steroid",
+        "reflexes",
+        "fortress",
+        "lightning",
+        "liberation",
         "regeneration",
+        "meteorite",
         "teleportation",
-        "ball_and_chain",
-        "tranquilizer",
-        "soporific",
-        "plague",
-        "fracture",
+        "armoring",
+        "inversion",
+        "remission",
+        "solidification",
         "antidote",
         "jump",
-        "covid",
         "elevation",
         "knowledge",
-        "wizardry",
         "serum",
-        "arsenic",
-        "manumission",
-        "neutronium"
+        "manumission"
       ]
     },
     {
-      "name": "Solo",
+      "name": "Matox",
       "weight": 1.0,
+      "leek": 21873,
+      "rank": 5,
+      "talent": 3734,
+      "fight": 55337988,
+      "loadout": "Solo",
+      "characteristics": {
+        "life": 2889,
+        "strength": 717,
+        "wisdom": 468,
+        "agility": 327,
+        "resistance": 18,
+        "science": 2,
+        "magic": 0,
+        "frequency": 100,
+        "cores": 10,
+        "ram": 24,
+        "tp": 33,
+        "mp": 8
+      },
+      "components": [
+        {
+          "name": "ram3",
+          "stats": {
+            "life": -2,
+            "wisdom": 3,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "life": 19,
+            "wisdom": 16,
+            "science": -20,
+            "frequency": -30,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "life": 10,
+            "science": -20,
+            "frequency": -20,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "life": -19,
+            "wisdom": -7,
+            "science": -30,
+            "tp": 1
+          }
+        },
+        {
+          "name": "chestnut",
+          "stats": {
+            "life": -6,
+            "strength": 43,
+            "resistance": -22
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "life": -5,
+            "wisdom": 5,
+            "resistance": -40,
+            "tp": 1
+          }
+        },
+        {
+          "name": "thokozani",
+          "stats": {
+            "strength": 72,
+            "wisdom": 1,
+            "resistance": -50,
+            "science": -50,
+            "magic": -50
+          }
+        },
+        {
+          "name": "elinvar_spring",
+          "stats": {
+            "life": -8,
+            "strength": 42,
+            "agility": -3,
+            "resistance": -20,
+            "science": 2
+          }
+        }
+      ],
+      "weapons": [
+        "lightninger",
+        "rhino",
+        "glowing_saber",
+        "mysterious_electrisor"
+      ],
+      "chips": [
+        "protein",
+        "leather_boots",
+        "adrenaline",
+        "steroid",
+        "stalactite",
+        "iceberg",
+        "rockfall",
+        "lightning",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "inversion",
+        "metallic_bulb",
+        "remission",
+        "antidote",
+        "jump",
+        "elevation",
+        "knowledge",
+        "grapple",
+        "savant_bulb",
+        "serum",
+        "manumission",
+        "prism"
+      ]
+    },
+    {
+      "name": "Matix",
+      "weight": 1.0,
+      "leek": 50173,
+      "rank": 6,
+      "talent": 3731,
+      "fight": 55338000,
+      "loadout": "Solo",
+      "characteristics": {
+        "life": 2889,
+        "strength": 717,
+        "wisdom": 468,
+        "agility": 327,
+        "resistance": 18,
+        "science": 2,
+        "magic": 0,
+        "frequency": 100,
+        "cores": 10,
+        "ram": 24,
+        "tp": 33,
+        "mp": 8
+      },
+      "components": [
+        {
+          "name": "ram3",
+          "stats": {
+            "life": -2,
+            "wisdom": 3,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "life": 19,
+            "wisdom": 16,
+            "science": -20,
+            "frequency": -30,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "life": 10,
+            "science": -20,
+            "frequency": -20,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "life": -19,
+            "wisdom": -7,
+            "science": -30,
+            "tp": 1
+          }
+        },
+        {
+          "name": "chestnut",
+          "stats": {
+            "life": -6,
+            "strength": 43,
+            "resistance": -22
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "life": -5,
+            "wisdom": 5,
+            "resistance": -40,
+            "tp": 1
+          }
+        },
+        {
+          "name": "thokozani",
+          "stats": {
+            "strength": 72,
+            "wisdom": 1,
+            "resistance": -50,
+            "science": -50,
+            "magic": -50
+          }
+        },
+        {
+          "name": "elinvar_spring",
+          "stats": {
+            "life": -8,
+            "strength": 42,
+            "agility": -3,
+            "resistance": -20,
+            "science": 2
+          }
+        }
+      ],
+      "weapons": [
+        "lightninger",
+        "rhino",
+        "glowing_saber",
+        "mysterious_electrisor"
+      ],
+      "chips": [
+        "protein",
+        "leather_boots",
+        "adrenaline",
+        "steroid",
+        "stalactite",
+        "iceberg",
+        "rockfall",
+        "lightning",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "inversion",
+        "metallic_bulb",
+        "remission",
+        "antidote",
+        "jump",
+        "elevation",
+        "knowledge",
+        "grapple",
+        "savant_bulb",
+        "serum",
+        "manumission",
+        "prism"
+      ]
+    },
+    {
+      "name": "Plik",
+      "weight": 1.0,
+      "leek": 37004,
+      "rank": 7,
+      "talent": 3702,
+      "fight": 55338010,
+      "loadout": "Solo",
       "characteristics": {
         "life": 2734,
         "strength": 581,
@@ -284,8 +893,142 @@
       ]
     },
     {
-      "name": "Peuwareau solo",
+      "name": "Toxma",
       "weight": 1.0,
+      "leek": 100889,
+      "rank": 8,
+      "talent": 3685,
+      "fight": 55337994,
+      "loadout": "Solo",
+      "characteristics": {
+        "life": 2914,
+        "strength": 725,
+        "wisdom": 434,
+        "agility": 339,
+        "resistance": 3,
+        "science": 3,
+        "magic": 0,
+        "frequency": 100,
+        "cores": 10,
+        "ram": 24,
+        "tp": 33,
+        "mp": 8
+      },
+      "components": [
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 4,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "life": 16,
+            "wisdom": -3,
+            "science": -20,
+            "frequency": -30,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "life": 6,
+            "science": -20,
+            "frequency": -20,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "life": -3,
+            "wisdom": -10,
+            "science": -27,
+            "tp": 1
+          }
+        },
+        {
+          "name": "chestnut",
+          "stats": {
+            "life": -5,
+            "strength": 48,
+            "resistance": -37
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "life": 2,
+            "wisdom": -1,
+            "resistance": -40,
+            "tp": 1
+          }
+        },
+        {
+          "name": "thokozani",
+          "stats": {
+            "strength": 76,
+            "wisdom": -2,
+            "agility": 1,
+            "resistance": -50,
+            "science": -50,
+            "magic": -50
+          }
+        },
+        {
+          "name": "elinvar_spring",
+          "stats": {
+            "life": -6,
+            "strength": 41,
+            "agility": 8,
+            "resistance": -20
+          }
+        }
+      ],
+      "weapons": [
+        "lightninger",
+        "rhino",
+        "glowing_saber",
+        "mysterious_electrisor"
+      ],
+      "chips": [
+        "protein",
+        "leather_boots",
+        "adrenaline",
+        "steroid",
+        "stalactite",
+        "iceberg",
+        "rockfall",
+        "lightning",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "inversion",
+        "metallic_bulb",
+        "remission",
+        "antidote",
+        "jump",
+        "elevation",
+        "knowledge",
+        "grapple",
+        "savant_bulb",
+        "serum",
+        "manumission",
+        "prism"
+      ]
+    },
+    {
+      "name": "Peuwareau",
+      "weight": 1.0,
+      "leek": 63029,
+      "rank": 10,
+      "talent": 3562,
+      "fight": 55352926,
+      "loadout": "Peuwareau solo",
       "characteristics": {
         "life": 2905,
         "strength": 759,
@@ -402,8 +1145,1585 @@
       ]
     },
     {
+      "name": "twogether",
+      "weight": 1.0,
+      "leek": 54510,
+      "rank": 12,
+      "talent": 3443,
+      "fight": 55351196,
+      "loadout": null,
+      "characteristics": {
+        "life": 2596,
+        "strength": 609,
+        "wisdom": 505,
+        "agility": 240,
+        "resistance": 48,
+        "science": 580,
+        "magic": 35,
+        "frequency": 198,
+        "cores": 18,
+        "ram": 25,
+        "tp": 27,
+        "mp": 7
+      },
+      "components": [
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 5,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "wisdom": 2,
+            "ram": 1
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "life": 10,
+            "science": 40,
+            "frequency": -2
+          }
+        },
+        {
+          "name": "thokozani",
+          "stats": {
+            "strength": 61,
+            "wisdom": -21,
+            "agility": -10,
+            "resistance": -20,
+            "magic": -15
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "tp": 1
+          }
+        },
+        {
+          "name": "soursop",
+          "stats": {
+            "strength": 48
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "life": -19,
+            "wisdom": -1,
+            "resistance": -22,
+            "tp": 1
+          }
+        },
+        "core3"
+      ],
+      "weapons": [
+        "enhanced_lightninger",
+        "quantum_rifle",
+        "m_laser",
+        "rhino"
+      ],
+      "chips": [
+        "protein",
+        "seven_league_boots",
+        "adrenaline",
+        "rage",
+        "steroid",
+        "reflexes",
+        "rockfall",
+        "liberation",
+        "regeneration",
+        "meteorite",
+        "teleportation",
+        "armoring",
+        "inversion",
+        "metallic_bulb",
+        "remission",
+        "antidote",
+        "jump",
+        "elevation",
+        "knowledge",
+        "mutation",
+        "transmutation",
+        "savant_bulb",
+        "serum",
+        "bramble",
+        "manumission"
+      ]
+    },
+    {
+      "name": "RebeccaSyphilis",
+      "weight": 1.0,
+      "leek": 44500,
+      "rank": 13,
+      "talent": 3429,
+      "fight": 55352924,
+      "loadout": null,
+      "characteristics": {
+        "life": 2899,
+        "strength": 0,
+        "wisdom": 236,
+        "agility": 315,
+        "resistance": 0,
+        "science": 19,
+        "magic": 1161,
+        "frequency": 159,
+        "cores": 17,
+        "ram": 18,
+        "tp": 26,
+        "mp": 5
+      },
+      "components": [
+        {
+          "name": "motherboard3",
+          "stats": {
+            "wisdom": 2,
+            "agility": 3,
+            "science": -1,
+            "frequency": -1,
+            "tp": 1
+          }
+        },
+        {
+          "name": "core3",
+          "stats": {
+            "life": 4,
+            "tp": 1
+          }
+        },
+        "ram3",
+        {
+          "name": "uzoma",
+          "stats": {
+            "life": -6,
+            "magic": 36
+          }
+        },
+        {
+          "name": "hokajin",
+          "stats": {
+            "life": 2,
+            "agility": -4,
+            "resistance": -70,
+            "magic": 62
+          }
+        },
+        {
+          "name": "hylocereus",
+          "stats": {
+            "life": -41,
+            "wisdom": -26,
+            "magic": 56
+          }
+        },
+        {
+          "name": "thokozani",
+          "stats": {
+            "strength": -50,
+            "wisdom": -50,
+            "agility": -45,
+            "resistance": -50,
+            "science": -50,
+            "magic": 106
+          }
+        },
+        {
+          "name": "chiyembekezo",
+          "stats": {
+            "life": -110,
+            "agility": -29,
+            "magic": 1,
+            "tp": 1
+          }
+        }
+      ],
+      "weapons": [
+        "plutonium_bazooka",
+        "double_gun",
+        "flame_thrower",
+        "gazor"
+      ],
+      "chips": [
+        "adrenaline",
+        "regeneration",
+        "metallic_bulb",
+        "remission",
+        "ball_and_chain",
+        "tranquilizer",
+        "soporific",
+        "toxin",
+        "plague",
+        "antidote",
+        "jump",
+        "elevation",
+        "knowledge",
+        "wizardry",
+        "serum",
+        "arsenic",
+        "bramble",
+        "manumission"
+      ]
+    },
+    {
+      "name": "Soultaker",
+      "weight": 1.0,
+      "leek": 39232,
+      "rank": 14,
+      "talent": 3356,
+      "fight": 55343471,
+      "loadout": null,
+      "characteristics": {
+        "life": 3261,
+        "strength": 12,
+        "wisdom": 455,
+        "agility": 331,
+        "resistance": -40,
+        "science": 0,
+        "magic": 833,
+        "frequency": 136,
+        "cores": 8,
+        "ram": 22,
+        "tp": 28,
+        "mp": 6
+      },
+      "components": [
+        "ram3",
+        {
+          "name": "motherboard3",
+          "stats": {
+            "strength": 12,
+            "science": -20,
+            "frequency": 1,
+            "tp": 1
+          }
+        },
+        {
+          "name": "hylocereus",
+          "stats": {
+            "agility": 1
+          }
+        },
+        {
+          "name": "thokozani",
+          "stats": {
+            "strength": -50,
+            "wisdom": -3,
+            "agility": -2,
+            "resistance": -50,
+            "science": -50,
+            "magic": 88
+          }
+        },
+        "chiyembekezo",
+        "quince",
+        {
+          "name": "motherboard2",
+          "stats": {
+            "life": 1,
+            "science": -20,
+            "frequency": -15,
+            "tp": 1
+          }
+        },
+        {
+          "name": "levitator",
+          "stats": {
+            "wisdom": -6,
+            "agility": -38,
+            "resistance": -40,
+            "magic": 67,
+            "frequency": -40,
+            "mp": -1,
+            "cores": -2
+          }
+        }
+      ],
+      "weapons": [
+        "mysterious_electrisor",
+        "sword",
+        "axe",
+        "gazor"
+      ],
+      "chips": [
+        "leather_boots",
+        "adrenaline",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "remission",
+        "slow_down",
+        "ball_and_chain",
+        "tranquilizer",
+        "soporific",
+        "venom",
+        "toxin",
+        "plague",
+        "antidote",
+        "covid",
+        "elevation",
+        "knowledge",
+        "wizardry",
+        "serum",
+        "arsenic",
+        "manumission",
+        "superinfection"
+      ]
+    },
+    {
+      "name": "Underling",
+      "weight": 1.0,
+      "leek": 42931,
+      "rank": 15,
+      "talent": 3351,
+      "fight": 55357583,
+      "loadout": null,
+      "characteristics": {
+        "life": 3293,
+        "strength": 0,
+        "wisdom": 474,
+        "agility": 340,
+        "resistance": -79,
+        "science": 0,
+        "magic": 1011,
+        "frequency": 100,
+        "cores": 5,
+        "ram": 22,
+        "tp": 30,
+        "mp": 7
+      },
+      "components": [
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 12,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "wisdom": 8,
+            "science": -20,
+            "frequency": -30,
+            "tp": 2,
+            "cores": -3
+          }
+        },
+        {
+          "name": "hylocereus",
+          "stats": {
+            "wisdom": 1,
+            "magic": 52
+          }
+        },
+        {
+          "name": "thokozani",
+          "stats": {
+            "strength": -50,
+            "wisdom": 1,
+            "resistance": -50,
+            "science": -50,
+            "magic": 91
+          }
+        },
+        {
+          "name": "chiyembekezo",
+          "stats": {
+            "agility": -30,
+            "resistance": 1,
+            "magic": 52
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "life": 1,
+            "resistance": -40,
+            "magic": 62
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "life": 20,
+            "science": -20,
+            "frequency": -20,
+            "tp": 1
+          }
+        },
+        {
+          "name": "levitator",
+          "stats": {
+            "resistance": -40,
+            "magic": 76,
+            "frequency": -40,
+            "cores": -2
+          }
+        }
+      ],
+      "weapons": [
+        "sword",
+        "axe",
+        "gazor",
+        "unbridled_gazor"
+      ],
+      "chips": [
+        "leather_boots",
+        "adrenaline",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "remission",
+        "slow_down",
+        "ball_and_chain",
+        "tranquilizer",
+        "soporific",
+        "venom",
+        "toxin",
+        "plague",
+        "antidote",
+        "covid",
+        "elevation",
+        "knowledge",
+        "wizardry",
+        "serum",
+        "arsenic",
+        "manumission",
+        "superinfection"
+      ]
+    },
+    {
+      "name": "Pink",
+      "weight": 1.0,
+      "leek": 1549,
+      "rank": 16,
+      "talent": 3349,
+      "fight": 55352929,
+      "loadout": "Pink solo",
+      "characteristics": {
+        "life": 3113,
+        "strength": 653,
+        "wisdom": 398,
+        "agility": 270,
+        "resistance": 454,
+        "science": 57,
+        "magic": 0,
+        "frequency": 133,
+        "cores": 8,
+        "ram": 23,
+        "tp": 32,
+        "mp": 8
+      },
+      "components": [
+        {
+          "name": "motherboard3",
+          "stats": {
+            "life": 12,
+            "wisdom": -4,
+            "science": -2,
+            "frequency": -5,
+            "tp": 1
+          }
+        },
+        {
+          "name": "gyroscope",
+          "stats": {
+            "life": -3,
+            "strength": 25,
+            "resistance": 30,
+            "science": -60
+          }
+        },
+        {
+          "name": "chestnut",
+          "stats": {
+            "life": -23,
+            "strength": -13,
+            "resistance": -19,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "life": -9,
+            "wisdom": -3,
+            "science": -4,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "life": -8,
+            "science": -7,
+            "frequency": -12,
+            "tp": 1
+          }
+        },
+        {
+          "name": "thokozani",
+          "stats": {
+            "strength": 31,
+            "wisdom": -3,
+            "agility": 20,
+            "resistance": 22,
+            "science": -50,
+            "magic": -50
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "life": -3,
+            "wisdom": -2,
+            "resistance": 1,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 2,
+            "tp": 1
+          }
+        }
+      ],
+      "weapons": [
+        "lightninger",
+        "glowing_saber",
+        "quantum_rifle",
+        "revoked_m_laser"
+      ],
+      "chips": [
+        "protein",
+        "adrenaline",
+        "armor",
+        "wall",
+        "steroid",
+        "fortress",
+        "rockfall",
+        "lightning",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "inversion",
+        "metallic_bulb",
+        "remission",
+        "antidote",
+        "jump",
+        "elevation",
+        "knowledge",
+        "grapple",
+        "serum",
+        "manumission",
+        "hemorrhage"
+      ]
+    },
+    {
+      "name": "Krasseux",
+      "weight": 1.0,
+      "leek": 81733,
+      "rank": 18,
+      "talent": 3313,
+      "fight": 55357583,
+      "loadout": null,
+      "characteristics": {
+        "life": 3476,
+        "strength": 0,
+        "wisdom": 466,
+        "agility": 311,
+        "resistance": 0,
+        "science": 22,
+        "magic": 615,
+        "frequency": 159,
+        "cores": 18,
+        "ram": 25,
+        "tp": 30,
+        "mp": 7
+      },
+      "components": [
+        {
+          "name": "core3",
+          "stats": {
+            "frequency": -1,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 52
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "science": 2,
+            "tp": 1
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "life": 16,
+            "wisdom": -10,
+            "resistance": -40,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "life": -2,
+            "agility": 8,
+            "science": -20,
+            "frequency": -20,
+            "tp": 1
+          }
+        },
+        {
+          "name": "chiyembekezo",
+          "stats": {
+            "life": 53,
+            "agility": 3,
+            "magic": 7
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "life": 17,
+            "wisdom": -4,
+            "science": -30,
+            "tp": 1
+          }
+        },
+        {
+          "name": "hylocereus",
+          "stats": {
+            "life": -15,
+            "magic": 8
+          }
+        }
+      ],
+      "weapons": [
+        "sword",
+        "flame_thrower",
+        "gazor",
+        "mysterious_electrisor"
+      ],
+      "chips": [
+        "adrenaline",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "metallic_bulb",
+        "remission",
+        "ball_and_chain",
+        "soporific",
+        "venom",
+        "toxin",
+        "plague",
+        "fracture",
+        "antidote",
+        "punishment",
+        "jump",
+        "elevation",
+        "knowledge",
+        "wizardry",
+        "savant_bulb",
+        "serum",
+        "arsenic",
+        "bramble",
+        "manumission",
+        "hemorrhage"
+      ]
+    },
+    {
+      "name": "Kraneur",
+      "weight": 1.0,
+      "leek": 82518,
+      "rank": 19,
+      "talent": 3308,
+      "fight": 55351204,
+      "loadout": null,
+      "characteristics": {
+        "life": 3333,
+        "strength": 0,
+        "wisdom": 483,
+        "agility": 300,
+        "resistance": 33,
+        "science": 59,
+        "magic": 607,
+        "frequency": 178,
+        "cores": 18,
+        "ram": 25,
+        "tp": 30,
+        "mp": 7
+      },
+      "components": [
+        {
+          "name": "chiyembekezo",
+          "stats": {
+            "life": 3
+          }
+        },
+        {
+          "name": "hylocereus",
+          "stats": {
+            "life": -37,
+            "wisdom": 7,
+            "magic": 7
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "life": 2,
+            "science": 2,
+            "tp": 1
+          }
+        },
+        "ram3",
+        {
+          "name": "ssd",
+          "stats": {
+            "life": 2,
+            "tp": 1
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "life": 6,
+            "wisdom": -4,
+            "resistance": -7,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "life": 2,
+            "science": -13,
+            "frequency": -2,
+            "tp": 1
+          }
+        },
+        {
+          "name": "core3",
+          "stats": {
+            "tp": 1
+          }
+        }
+      ],
+      "weapons": [
+        "sword",
+        "flame_thrower",
+        "gazor",
+        "unbridled_gazor"
+      ],
+      "chips": [
+        "adrenaline",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "metallic_bulb",
+        "remission",
+        "ball_and_chain",
+        "soporific",
+        "venom",
+        "toxin",
+        "plague",
+        "burning",
+        "fracture",
+        "antidote",
+        "punishment",
+        "jump",
+        "elevation",
+        "knowledge",
+        "wizardry",
+        "savant_bulb",
+        "serum",
+        "arsenic",
+        "bramble",
+        "manumission"
+      ]
+    },
+    {
+      "name": "Jeez",
+      "weight": 1.0,
+      "leek": 47183,
+      "rank": 20,
+      "talent": 3267,
+      "fight": 55351272,
+      "loadout": "Jeez solo",
+      "characteristics": {
+        "life": 2981,
+        "strength": 794,
+        "wisdom": 554,
+        "agility": 270,
+        "resistance": 1,
+        "science": 54,
+        "magic": 0,
+        "frequency": 100,
+        "cores": 18,
+        "ram": 23,
+        "tp": 30,
+        "mp": 6
+      },
+      "components": [
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 36,
+            "strength": 47
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "life": 1,
+            "science": 1,
+            "tp": 1
+          }
+        },
+        {
+          "name": "soursop",
+          "stats": {
+            "life": 8,
+            "strength": 38,
+            "frequency": -20
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "life": 19,
+            "science": -19,
+            "frequency": -20,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "life": 34,
+            "wisdom": 4,
+            "science": 2,
+            "frequency": -30,
+            "tp": 1
+          }
+        },
+        {
+          "name": "chestnut",
+          "stats": {
+            "life": 4,
+            "strength": 3,
+            "resistance": -39,
+            "tp": 1
+          }
+        },
+        {
+          "name": "elinvar_spring",
+          "stats": {
+            "strength": 46,
+            "agility": -10,
+            "resistance": -20
+          }
+        },
+        {
+          "name": "core3",
+          "stats": {
+            "life": 24,
+            "frequency": -30,
+            "tp": 1
+          }
+        }
+      ],
+      "weapons": [
+        "neutrino",
+        "glowing_saber",
+        "heavy_sword",
+        "mysterious_electrisor"
+      ],
+      "chips": [
+        "protein",
+        "leather_boots",
+        "adrenaline",
+        "steroid",
+        "iceberg",
+        "rockfall",
+        "lightning",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "metallic_bulb",
+        "remission",
+        "antidote",
+        "jump",
+        "elevation",
+        "knowledge",
+        "therapy",
+        "grapple",
+        "savant_bulb",
+        "serum",
+        "manumission",
+        "neutronium"
+      ]
+    },
+    {
+      "name": "Portefeuille",
+      "weight": 1.0,
+      "leek": 103134,
+      "rank": 22,
+      "talent": 3233,
+      "fight": 55351170,
+      "loadout": null,
+      "characteristics": {
+        "life": 3111,
+        "strength": 554,
+        "wisdom": 436,
+        "agility": 402,
+        "resistance": 273,
+        "science": 490,
+        "magic": 40,
+        "frequency": 190,
+        "cores": 5,
+        "ram": 20,
+        "tp": 26,
+        "mp": 7
+      },
+      "components": [
+        "hylocereus",
+        "nuclear_core",
+        {
+          "name": "chestnut",
+          "stats": {
+            "strength": 24,
+            "resistance": 12
+          }
+        },
+        "motherboard3",
+        {
+          "name": "quince",
+          "stats": {
+            "life": -29,
+            "wisdom": 6,
+            "agility": 2,
+            "resistance": -19,
+            "tp": 1
+          }
+        },
+        "ram3",
+        "soursop",
+        "ssd"
+      ],
+      "weapons": [
+        "revoked_m_laser",
+        "heavy_sword",
+        "quantum_rifle",
+        "lightninger"
+      ],
+      "chips": [
+        "seven_league_boots",
+        "motivation",
+        "adrenaline",
+        "rage",
+        "shield",
+        "armor",
+        "wall",
+        "reflexes",
+        "fortress",
+        "liberation",
+        "regeneration",
+        "armoring",
+        "mirror",
+        "antidote",
+        "elevation",
+        "knowledge",
+        "transmutation",
+        "serum",
+        "bramble",
+        "manumission"
+      ]
+    },
+    {
+      "name": "CapitaineMamene",
+      "weight": 1.0,
+      "leek": 131073,
+      "rank": 23,
+      "talent": 3194,
+      "fight": 55352929,
+      "loadout": null,
+      "characteristics": {
+        "life": 1330,
+        "strength": 620,
+        "wisdom": 120,
+        "agility": 540,
+        "resistance": 90,
+        "science": 630,
+        "magic": 50,
+        "frequency": 225,
+        "cores": 9,
+        "ram": 20,
+        "tp": 29,
+        "mp": 6
+      },
+      "components": [
+        "nuclear_core",
+        "motherboard3",
+        "ram3",
+        "power_supply",
+        "blue_plum",
+        "neural_core_pro",
+        "chestnut",
+        "thokozani"
+      ],
+      "weapons": [
+        "rhino",
+        "heavy_sword",
+        "revoked_m_laser",
+        "katana"
+      ],
+      "chips": [
+        "flash",
+        "protein",
+        "stretching",
+        "seven_league_boots",
+        "motivation",
+        "adrenaline",
+        "rage",
+        "steroid",
+        "doping",
+        "reflexes",
+        "lightning",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "inversion",
+        "thorn",
+        "mirror",
+        "jump",
+        "bramble",
+        "prism"
+      ]
+    },
+    {
+      "name": "TomateTransgénique",
+      "weight": 1.0,
+      "leek": 47943,
+      "rank": 24,
+      "talent": 3193,
+      "fight": 55351279,
+      "loadout": "Tomate solo",
+      "characteristics": {
+        "life": 2961,
+        "strength": 789,
+        "wisdom": 570,
+        "agility": 278,
+        "resistance": 3,
+        "science": 2,
+        "magic": 0,
+        "frequency": 100,
+        "cores": 18,
+        "ram": 23,
+        "tp": 30,
+        "mp": 6
+      },
+      "components": [
+        {
+          "name": "chestnut",
+          "stats": {
+            "resistance": -37,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 23,
+            "strength": 48
+          }
+        },
+        {
+          "name": "soursop",
+          "stats": {
+            "life": 2,
+            "strength": 40,
+            "frequency": -20
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "life": 22,
+            "wisdom": 11,
+            "science": -20,
+            "frequency": -30,
+            "tp": 1
+          }
+        },
+        {
+          "name": "elinvar_spring",
+          "stats": {
+            "life": 17,
+            "strength": 41,
+            "agility": -2,
+            "resistance": -20
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "life": 3,
+            "wisdom": 7,
+            "science": -20,
+            "frequency": -20,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "life": 15,
+            "wisdom": 2,
+            "science": -28,
+            "tp": 1
+          }
+        },
+        {
+          "name": "core3",
+          "stats": {
+            "life": 24,
+            "frequency": -30,
+            "tp": 1
+          }
+        }
+      ],
+      "weapons": [
+        "neutrino",
+        "glowing_saber",
+        "heavy_sword",
+        "mysterious_electrisor"
+      ],
+      "chips": [
+        "protein",
+        "leather_boots",
+        "adrenaline",
+        "steroid",
+        "iceberg",
+        "rockfall",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "remission",
+        "antidote",
+        "jump",
+        "elevation",
+        "knowledge",
+        "therapy",
+        "grapple",
+        "savant_bulb",
+        "serum",
+        "bramble",
+        "manumission",
+        "prism",
+        "neutronium"
+      ]
+    },
+    {
+      "name": "Kraton",
+      "weight": 1.0,
+      "leek": 81638,
+      "rank": 26,
+      "talent": 3125,
+      "fight": 55353057,
+      "loadout": null,
+      "characteristics": {
+        "life": 3383,
+        "strength": 1,
+        "wisdom": 516,
+        "agility": 301,
+        "resistance": 47,
+        "science": 26,
+        "magic": 604,
+        "frequency": 159,
+        "cores": 18,
+        "ram": 25,
+        "tp": 29,
+        "mp": 7
+      },
+      "components": [
+        {
+          "name": "chiyembekezo",
+          "stats": {
+            "life": 36,
+            "agility": 1
+          }
+        },
+        {
+          "name": "hylocereus",
+          "stats": {
+            "life": -28,
+            "wisdom": 7
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "life": 3,
+            "wisdom": 8,
+            "science": -13,
+            "frequency": -15,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 2,
+            "magic": 4,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "life": 19,
+            "strength": 1,
+            "wisdom": -3,
+            "science": -27,
+            "tp": 1
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "wisdom": 23,
+            "resistance": 7
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "life": -4,
+            "wisdom": 1,
+            "science": -4,
+            "frequency": -6,
+            "tp": 1
+          }
+        },
+        "core3"
+      ],
+      "weapons": [
+        "revoked_m_laser",
+        "sword",
+        "flame_thrower",
+        "gazor"
+      ],
+      "chips": [
+        "adrenaline",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "metallic_bulb",
+        "remission",
+        "ball_and_chain",
+        "soporific",
+        "venom",
+        "toxin",
+        "plague",
+        "burning",
+        "fracture",
+        "antidote",
+        "punishment",
+        "jump",
+        "elevation",
+        "knowledge",
+        "wizardry",
+        "savant_bulb",
+        "serum",
+        "arsenic",
+        "bramble",
+        "manumission"
+      ]
+    },
+    {
+      "name": "Gorglucks",
+      "weight": 1.0,
+      "leek": 1,
+      "rank": 27,
+      "talent": 3123,
+      "fight": 55351078,
+      "loadout": null,
+      "characteristics": {
+        "life": 2874,
+        "strength": 638,
+        "wisdom": 395,
+        "agility": 352,
+        "resistance": 491,
+        "science": 38,
+        "magic": 0,
+        "frequency": 155,
+        "cores": 15,
+        "ram": 24,
+        "tp": 30,
+        "mp": 7
+      },
+      "components": [
+        {
+          "name": "ssd",
+          "stats": {
+            "life": 3,
+            "science": -8,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 150,
+            "science": 3
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "strength": 48,
+            "agility": 4
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "life": 45,
+            "wisdom": -3,
+            "science": -7,
+            "frequency": -5,
+            "tp": 1
+          }
+        },
+        {
+          "name": "core3",
+          "stats": {
+            "tp": 1
+          }
+        },
+        {
+          "name": "thokozani",
+          "stats": {
+            "strength": 32,
+            "wisdom": -2,
+            "agility": -2,
+            "resistance": 47,
+            "science": -50,
+            "magic": -50
+          }
+        },
+        {
+          "name": "chestnut",
+          "stats": {
+            "life": -4,
+            "strength": -2,
+            "resistance": -7,
+            "tp": 1
+          }
+        },
+        {
+          "name": "elinvar_spring",
+          "stats": {
+            "resistance": 51
+          }
+        }
+      ],
+      "weapons": [
+        "heavy_sword",
+        "rifle",
+        "rhino",
+        "enhanced_lightninger"
+      ],
+      "chips": [
+        "motivation",
+        "adrenaline",
+        "shield",
+        "armor",
+        "wall",
+        "rampart",
+        "steroid",
+        "fortress",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "inversion",
+        "remission",
+        "solidification",
+        "antidote",
+        "punishment",
+        "covetousness",
+        "plasma",
+        "jump",
+        "elevation",
+        "knowledge",
+        "therapy",
+        "manumission"
+      ]
+    },
+    {
+      "name": "Porteparole",
+      "weight": 1.0,
+      "leek": 103241,
+      "rank": 29,
+      "talent": 3071,
+      "fight": 55343257,
+      "loadout": null,
+      "characteristics": {
+        "life": 3125,
+        "strength": 530,
+        "wisdom": 430,
+        "agility": 201,
+        "resistance": 480,
+        "science": 490,
+        "magic": 40,
+        "frequency": 190,
+        "cores": 5,
+        "ram": 20,
+        "tp": 26,
+        "mp": 7
+      },
+      "components": [
+        "hylocereus",
+        "nuclear_core",
+        "chestnut",
+        "motherboard3",
+        "quince",
+        {
+          "name": "ram3",
+          "stats": {
+            "life": -15,
+            "agility": 1,
+            "tp": 1
+          }
+        },
+        "soursop",
+        "ssd"
+      ],
+      "weapons": [
+        "quantum_rifle",
+        "axe",
+        "neutrino",
+        "revoked_m_laser"
+      ],
+      "chips": [
+        "seven_league_boots",
+        "adrenaline",
+        "rage",
+        "shield",
+        "armor",
+        "wall",
+        "reflexes",
+        "fortress",
+        "liberation",
+        "regeneration",
+        "armoring",
+        "remission",
+        "antidote",
+        "elevation",
+        "knowledge",
+        "mutation",
+        "transmutation",
+        "serum",
+        "bramble",
+        "manumission"
+      ]
+    },
+    {
+      "name": "LéodaganDeCarmélide",
+      "weight": 1.0,
+      "leek": 131706,
+      "rank": 30,
+      "talent": 3070,
+      "fight": 55322356,
+      "loadout": null,
+      "characteristics": {
+        "life": 2820,
+        "strength": 50,
+        "wisdom": 480,
+        "agility": 300,
+        "resistance": 90,
+        "science": 120,
+        "magic": 600,
+        "frequency": 150,
+        "cores": 8,
+        "ram": 25,
+        "tp": 28,
+        "mp": 8
+      },
+      "components": [
+        "ram3",
+        "ssd",
+        "quince",
+        "thokozani",
+        "motherboard3",
+        "hylocereus",
+        "motherboard2",
+        "chiyembekezo"
+      ],
+      "weapons": [
+        "sword",
+        "gazor",
+        "flame_thrower",
+        "unbridled_gazor"
+      ],
+      "chips": [
+        "bandage",
+        "vaccine",
+        "leather_boots",
+        "motivation",
+        "adrenaline",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "remission",
+        "slow_down",
+        "ball_and_chain",
+        "tranquilizer",
+        "soporific",
+        "venom",
+        "toxin",
+        "plague",
+        "antidote",
+        "punishment",
+        "covid",
+        "elevation",
+        "knowledge",
+        "wizardry",
+        "serum",
+        "arsenic",
+        "manumission"
+      ]
+    },
+    {
       "name": "LeekyMinaj",
       "weight": 1.0,
+      "leek": 36966,
+      "rank": 31,
+      "talent": 3069,
+      "fight": 55331076,
+      "loadout": "",
       "characteristics": {
         "life": 2980,
         "strength": 620,
@@ -464,113 +2784,4124 @@
       ]
     },
     {
-      "name": "ninja_strenght",
+      "name": "Zombizou",
       "weight": 1.0,
+      "leek": 599,
+      "rank": 32,
+      "talent": 3032,
+      "fight": 55331122,
+      "loadout": "Zombizou solo",
       "characteristics": {
-        "life": 3040,
+        "life": 3055,
+        "strength": 665,
+        "wisdom": 404,
+        "agility": 253,
+        "resistance": 460,
+        "science": 68,
         "magic": 0,
-        "strength": 750,
-        "frequency": 170,
-        "wisdom": 410,
+        "frequency": 147,
         "cores": 8,
-        "agility": 0,
         "ram": 23,
-        "resistance": 360,
-        "mp": 6,
-        "science": 90,
-        "tp": 27
+        "tp": 32,
+        "mp": 8
       },
       "components": [
-        "motherboard2",
-        "motherboard3",
-        "ram3",
-        "quince",
-        "soursop",
-        "ssd",
-        "chestnut",
-        "obsidian_plate"
+        {
+          "name": "motherboard3",
+          "stats": {
+            "science": 2,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 20,
+            "tp": 1
+          }
+        },
+        {
+          "name": "chestnut",
+          "stats": {
+            "life": -21,
+            "strength": -13,
+            "resistance": -20,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "life": -2,
+            "wisdom": -4,
+            "science": -2,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "life": -2,
+            "science": -2,
+            "frequency": -3,
+            "tp": 1
+          }
+        },
+        {
+          "name": "gyroscope",
+          "stats": {
+            "life": 51,
+            "strength": 39,
+            "resistance": 1,
+            "science": -60
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "life": -16,
+            "wisdom": -15,
+            "resistance": -14,
+            "tp": 1
+          }
+        },
+        {
+          "name": "thokozani",
+          "stats": {
+            "strength": 49,
+            "wisdom": 3,
+            "agility": -17,
+            "resistance": 23,
+            "science": -50,
+            "magic": -50
+          }
+        }
       ],
-      "weapons": ["enhanced_lightninger", "katana", "heavy_sword", "sun_spear"],
+      "weapons": [
+        "lightninger",
+        "glowing_saber",
+        "quantum_rifle",
+        "mysterious_electrisor"
+      ],
       "chips": [
-        "adrenaline",
-        "inversion",
-        "teleportation",
-        "jump",
-        "grapple",
-        "repotting",
-        "boxing_glove",
-        "tactician_bulb",
-        "serum",
-        "knowledge",
-        "elevation",
-        "remission",
-        "regeneration",
-        "steroid",
-        "antidote",
-        "liberation",
         "protein",
-        "leather_boots",
-        "fortress",
+        "adrenaline",
+        "armor",
         "wall",
-        "stalactite",
+        "steroid",
+        "fortress",
+        "rockfall",
         "lightning",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "inversion",
+        "metallic_bulb",
+        "remission",
+        "antidote",
+        "jump",
+        "elevation",
+        "knowledge",
+        "grapple",
+        "serum",
+        "manumission",
+        "hemorrhage"
+      ]
+    },
+    {
+      "name": "GeneralMamene",
+      "weight": 1.0,
+      "leek": 130660,
+      "rank": 33,
+      "talent": 3031,
+      "fight": 55343454,
+      "loadout": null,
+      "characteristics": {
+        "life": 3050,
+        "strength": 0,
+        "wisdom": 480,
+        "agility": 300,
+        "resistance": 110,
+        "science": 70,
+        "magic": 600,
+        "frequency": 150,
+        "cores": 8,
+        "ram": 24,
+        "tp": 28,
+        "mp": 8
+      },
+      "components": [
+        "motherboard3",
+        "quince",
+        "hylocereus",
+        "ram3",
+        "hokajin",
+        "chiyembekezo",
+        "ssd",
+        "motherboard2"
+      ],
+      "weapons": [
+        "sword",
+        "gazor",
+        "flame_thrower",
+        "unbridled_gazor"
+      ],
+      "chips": [
+        "leather_boots",
+        "adrenaline",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "remission",
+        "slow_down",
+        "ball_and_chain",
+        "tranquilizer",
+        "soporific",
+        "venom",
+        "toxin",
+        "plague",
+        "fracture",
+        "antidote",
+        "punishment",
+        "covid",
+        "elevation",
+        "knowledge",
+        "wizardry",
+        "serum",
+        "brainwashing",
+        "arsenic",
         "manumission"
       ]
     },
     {
-      "name": "ninja_poison",
+      "name": "rotulet",
       "weight": 1.0,
+      "leek": 91285,
+      "rank": 37,
+      "talent": 2981,
+      "fight": 55343464,
+      "loadout": null,
       "characteristics": {
-        "life": 3310,
-        "magic": 765,
+        "life": 2756,
         "strength": 0,
-        "frequency": 150,
-        "wisdom": 400,
-        "cores": 8,
-        "agility": 100,
-        "ram": 25,
-        "resistance": 310,
-        "mp": 5,
-        "science": 90,
-        "tp": 26
+        "wisdom": 555,
+        "agility": 430,
+        "resistance": -41,
+        "science": 117,
+        "magic": 800,
+        "frequency": 193,
+        "cores": 7,
+        "ram": 27,
+        "tp": 26,
+        "mp": 7
       },
       "components": [
-        "motherboard2",
+        {
+          "name": "hylocereus",
+          "stats": {
+            "agility": 6,
+            "magic": 36
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 2,
+            "tp": 1
+          }
+        },
+        {
+          "name": "nuclear_core",
+          "stats": {
+            "life": -12,
+            "science": -3,
+            "frequency": -5,
+            "tp": 1
+          }
+        },
+        {
+          "name": "levitator",
+          "stats": {
+            "wisdom": 22,
+            "agility": 1,
+            "resistance": -1,
+            "magic": 17,
+            "frequency": -12
+          }
+        },
+        {
+          "name": "amethyst_ring",
+          "stats": {
+            "life": -8,
+            "magic": 43,
+            "ram": -1
+          }
+        },
+        {
+          "name": "chiyembekezo",
+          "stats": {
+            "agility": 3,
+            "magic": 24
+          }
+        },
+        {
+          "name": "ram2",
+          "stats": {
+            "life": 14,
+            "wisdom": 39
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "wisdom": 24
+          }
+        }
+      ],
+      "weapons": [
+        "flame_thrower",
+        "gazor",
+        "mysterious_electrisor",
+        "double_gun"
+      ],
+      "chips": [
+        "stretching",
+        "vaccine",
+        "leather_boots",
+        "motivation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "remission",
+        "slow_down",
+        "ball_and_chain",
+        "soporific",
+        "venom",
+        "plague",
+        "thorn",
+        "mirror",
+        "burning",
+        "fracture",
+        "antidote",
+        "jump",
+        "elevation",
+        "knowledge",
+        "wizardry",
+        "serum",
+        "arsenic",
+        "bramble",
+        "manumission",
+        "prism"
+      ]
+    },
+    {
+      "name": "ColonelMamene",
+      "weight": 1.0,
+      "leek": 130932,
+      "rank": 38,
+      "talent": 2977,
+      "fight": 55343463,
+      "loadout": null,
+      "characteristics": {
+        "life": 1300,
+        "strength": 600,
+        "wisdom": 150,
+        "agility": 520,
+        "resistance": 90,
+        "science": 630,
+        "magic": 50,
+        "frequency": 250,
+        "cores": 9,
+        "ram": 20,
+        "tp": 29,
+        "mp": 6
+      },
+      "components": [
         "motherboard3",
+        "chestnut",
+        "nuclear_core",
+        "ssd",
+        "power_supply",
+        "neural_core_pro",
         "ram3",
+        "thokozani"
+      ],
+      "weapons": [
+        "katana",
+        "rhino",
+        "heavy_sword",
+        "unstable_destroyer"
+      ],
+      "chips": [
+        "flash",
+        "protein",
+        "stretching",
+        "seven_league_boots",
+        "motivation",
+        "adrenaline",
+        "rage",
+        "steroid",
+        "doping",
+        "reflexes",
+        "lightning",
+        "liberation",
+        "teleportation",
+        "inversion",
+        "thorn",
+        "mirror",
+        "jump",
+        "transmutation",
+        "bramble",
+        "prism"
+      ]
+    },
+    {
+      "name": "LieutenantMamene",
+      "weight": 1.0,
+      "leek": 131273,
+      "rank": 39,
+      "talent": 2961,
+      "fight": 55343267,
+      "loadout": null,
+      "characteristics": {
+        "life": 1330,
+        "strength": 620,
+        "wisdom": 120,
+        "agility": 540,
+        "resistance": 90,
+        "science": 630,
+        "magic": 50,
+        "frequency": 225,
+        "cores": 9,
+        "ram": 20,
+        "tp": 29,
+        "mp": 6
+      },
+      "components": [
+        "blue_plum",
+        "neural_core_pro",
+        "power_supply",
+        "motherboard3",
+        "chestnut",
+        "nuclear_core",
+        "thokozani",
+        "ram3"
+      ],
+      "weapons": [
+        "heavy_sword",
+        "rhino",
+        "dark_katana",
+        "katana"
+      ],
+      "chips": [
+        "flash",
+        "protein",
+        "stretching",
+        "seven_league_boots",
+        "motivation",
+        "adrenaline",
+        "rage",
+        "steroid",
+        "doping",
+        "reflexes",
+        "lightning",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "inversion",
+        "thorn",
+        "mirror",
+        "jump",
+        "bramble",
+        "prism"
+      ]
+    },
+    {
+      "name": "TheDude90",
+      "weight": 1.0,
+      "leek": 107203,
+      "rank": 40,
+      "talent": 2954,
+      "fight": 55330868,
+      "loadout": "The Dude solo",
+      "characteristics": {
+        "life": 3047,
+        "strength": 0,
+        "wisdom": 551,
+        "agility": 285,
+        "resistance": 200,
+        "science": 123,
+        "magic": 556,
+        "frequency": 196,
+        "cores": 4,
+        "ram": 26,
+        "tp": 31,
+        "mp": 7
+      },
+      "components": [
+        {
+          "name": "ssd",
+          "stats": {
+            "life": 2,
+            "wisdom": 1,
+            "tp": 1
+          }
+        },
+        {
+          "name": "chiyembekezo",
+          "stats": {
+            "life": 20,
+            "agility": 2,
+            "magic": 24
+          }
+        },
+        {
+          "name": "hylocereus",
+          "stats": {
+            "life": 10,
+            "wisdom": 30,
+            "magic": 12
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 4,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ram2",
+          "stats": {
+            "life": 14,
+            "ram": 1
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "life": 8,
+            "tp": 1
+          }
+        },
+        {
+          "name": "nuclear_core",
+          "stats": {
+            "life": 54,
+            "science": 1
+          }
+        },
+        {
+          "name": "power_supply",
+          "stats": {
+            "agility": 13,
+            "science": 2,
+            "frequency": 16
+          }
+        }
+      ],
+      "weapons": [
+        "flame_thrower",
+        "gazor",
+        "double_gun",
+        "plutonium_bazooka"
+      ],
+      "chips": [
+        "adrenaline",
+        "shield",
+        "armor",
+        "warm_up",
+        "fortress",
+        "liberation",
+        "regeneration",
+        "armoring",
+        "remission",
+        "soporific",
+        "solidification",
+        "plague",
+        "mirror",
+        "fracture",
+        "antidote",
+        "punishment",
+        "jump",
+        "covid",
+        "elevation",
+        "knowledge",
+        "wizardry",
+        "serum",
+        "arsenic",
+        "bramble",
+        "manumission",
+        "superinfection"
+      ]
+    },
+    {
+      "name": "BoomerRanger",
+      "weight": 1.0,
+      "leek": 79762,
+      "rank": 41,
+      "talent": 2953,
+      "fight": 55343459,
+      "loadout": null,
+      "characteristics": {
+        "life": 2817,
+        "strength": 541,
+        "wisdom": 479,
+        "agility": 300,
+        "resistance": 515,
+        "science": 268,
+        "magic": 4,
+        "frequency": 158,
+        "cores": 7,
+        "ram": 27,
+        "tp": 30,
+        "mp": 7
+      },
+      "components": [
+        {
+          "name": "nuclear_core",
+          "stats": {
+            "life": -10,
+            "science": -6,
+            "frequency": -19,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "life": -41,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "magic": 4,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "life": -15,
+            "wisdom": 3,
+            "science": -9,
+            "frequency": -13,
+            "tp": 1,
+            "cores": -1,
+            "ram": 1
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "life": 6,
+            "wisdom": -5,
+            "science": -11,
+            "ram": 1
+          }
+        },
+        {
+          "name": "gyroscope",
+          "stats": {
+            "life": 10,
+            "resistance": 12,
+            "science": 24
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "life": -10,
+            "wisdom": 1,
+            "resistance": -7,
+            "tp": 1
+          }
+        },
+        {
+          "name": "chestnut",
+          "stats": {
+            "life": -8,
+            "strength": 1,
+            "resistance": -10,
+            "tp": 1
+          }
+        }
+      ],
+      "weapons": [
+        "lightninger",
+        "quantum_rifle",
+        "heavy_sword",
+        "mysterious_electrisor"
+      ],
+      "chips": [
+        "leather_boots",
+        "adrenaline",
+        "shield",
+        "armor",
+        "wall",
+        "rampart",
+        "steroid",
+        "fortress",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "inversion",
+        "remission",
+        "carapace",
+        "loam",
+        "solidification",
+        "mirror",
+        "antidote",
+        "punishment",
+        "jump",
+        "elevation",
+        "knowledge",
+        "therapy",
+        "bramble",
+        "dome",
+        "manumission"
+      ]
+    },
+    {
+      "name": "Krapule",
+      "weight": 1.0,
+      "leek": 82210,
+      "rank": 42,
+      "talent": 2952,
+      "fight": 55343261,
+      "loadout": "Krapule",
+      "characteristics": {
+        "life": 3165,
+        "strength": 42,
+        "wisdom": 404,
+        "agility": 273,
+        "resistance": 404,
+        "science": 60,
+        "magic": 729,
+        "frequency": 165,
+        "cores": 17,
+        "ram": 21,
+        "tp": 27,
+        "mp": 6
+      },
+      "components": [
+        {
+          "name": "core3",
+          "stats": {
+            "life": 8,
+            "ram": 1
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 14,
+            "wisdom": 1,
+            "magic": 2,
+            "frequency": 5,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "wisdom": 1,
+            "tp": 1
+          }
+        },
+        {
+          "name": "hokajin",
+          "stats": {
+            "life": -5,
+            "agility": 11,
+            "resistance": -6,
+            "magic": 26
+          }
+        },
+        {
+          "name": "hylocereus",
+          "stats": {
+            "wisdom": -4,
+            "agility": 1,
+            "magic": 8
+          }
+        },
+        {
+          "name": "chiyembekezo",
+          "stats": {
+            "life": -13,
+            "agility": -5,
+            "magic": -13,
+            "tp": 1
+          }
+        },
+        {
+          "name": "uzoma",
+          "stats": {
+            "life": 51,
+            "agility": -19,
+            "magic": 1
+          }
+        },
+        {
+          "name": "thokozani",
+          "stats": {
+            "strength": -8,
+            "wisdom": -4,
+            "agility": -5,
+            "resistance": -10,
+            "science": -10,
+            "magic": 5,
+            "mp": 1
+          }
+        }
+      ],
+      "weapons": [
+        "sword",
+        "flame_thrower",
+        "gazor",
+        "plutonium_bazooka"
+      ],
+      "chips": [
+        "adrenaline",
+        "wall",
+        "fortress",
+        "regeneration",
+        "teleportation",
+        "remission",
+        "ball_and_chain",
+        "soporific",
+        "venom",
+        "toxin",
+        "plague",
+        "antidote",
+        "jump",
+        "elevation",
+        "knowledge",
+        "wizardry",
+        "serum",
+        "arsenic",
+        "manumission",
+        "hemorrhage"
+      ]
+    },
+    {
+      "name": "LeeckyLuck",
+      "weight": 1.0,
+      "leek": 57902,
+      "rank": 44,
+      "talent": 2939,
+      "fight": 55327719,
+      "loadout": "",
+      "characteristics": {
+        "life": 3410,
+        "strength": 0,
+        "wisdom": 575,
+        "agility": 300,
+        "resistance": 310,
+        "science": 70,
+        "magic": 590,
+        "frequency": 150,
+        "cores": 8,
+        "ram": 26,
+        "tp": 25,
+        "mp": 7
+      },
+      "components": [
+        "motherboard3",
+        "hokajin",
+        "motherboard2",
+        "chiyembekezo",
+        "ram3",
+        "hylocereus",
+        "ssd",
+        "quince"
+      ],
+      "weapons": [
+        "gazor",
+        "flame_thrower",
+        "double_gun",
+        "revoked_m_laser"
+      ],
+      "chips": [
+        "vaccine",
+        "leather_boots",
+        "motivation",
+        "adrenaline",
+        "liberation",
+        "regeneration",
+        "armoring",
+        "remission",
+        "ball_and_chain",
+        "tranquilizer",
+        "soporific",
+        "venom",
+        "toxin",
+        "plague",
+        "antidote",
+        "wizard_bulb",
+        "covid",
+        "elevation",
+        "knowledge",
+        "wizardry",
+        "savant_bulb",
+        "serum",
+        "brainwashing",
+        "arsenic",
+        "manumission",
+        "superinfection"
+      ]
+    },
+    {
+      "name": "SkullGrog",
+      "weight": 1.0,
+      "leek": 90,
+      "rank": 45,
+      "talent": 2929,
+      "fight": 55343266,
+      "loadout": null,
+      "characteristics": {
+        "life": 3005,
+        "strength": 691,
+        "wisdom": 415,
+        "agility": 374,
+        "resistance": 405,
+        "science": 91,
+        "magic": 50,
+        "frequency": 148,
+        "cores": 15,
+        "ram": 24,
+        "tp": 28,
+        "mp": 7
+      },
+      "components": [
+        {
+          "name": "ssd",
+          "stats": {
+            "life": 101,
+            "wisdom": 4,
+            "science": -9
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 190
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "life": 14,
+            "strength": 40
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "life": 20,
+            "wisdom": 2,
+            "tp": 1
+          }
+        },
+        {
+          "name": "core3",
+          "stats": {
+            "resistance": 5,
+            "frequency": -12,
+            "tp": 1
+          }
+        },
+        {
+          "name": "thokozani",
+          "stats": {
+            "strength": 52
+          }
+        },
+        {
+          "name": "chestnut",
+          "stats": {
+            "strength": 39
+          }
+        },
+        {
+          "name": "elinvar_spring",
+          "stats": {
+            "wisdom": 9,
+            "agility": 24
+          }
+        }
+      ],
+      "weapons": [
+        "heavy_sword",
+        "rifle",
+        "rhino",
+        "revoked_m_laser"
+      ],
+      "chips": [
+        "motivation",
+        "adrenaline",
+        "shield",
+        "armor",
+        "wall",
+        "rampart",
+        "steroid",
+        "fortress",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "inversion",
+        "remission",
+        "solidification",
+        "antidote",
+        "punishment",
+        "covetousness",
+        "plasma",
+        "jump",
+        "elevation",
+        "knowledge",
+        "therapy",
+        "manumission"
+      ]
+    },
+    {
+      "name": "Impertino",
+      "weight": 1.0,
+      "leek": 126170,
+      "rank": 46,
+      "talent": 2915,
+      "fight": 55341161,
+      "loadout": "Impertino K4s",
+      "characteristics": {
+        "life": 2844,
+        "strength": 711,
+        "wisdom": 304,
+        "agility": 159,
+        "resistance": 463,
+        "science": 89,
+        "magic": 4,
+        "frequency": 151,
+        "cores": 7,
+        "ram": 21,
+        "tp": 30,
+        "mp": 8
+      },
+      "components": [
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 6,
+            "ram": 1
+          }
+        },
+        "gyroscope",
+        {
+          "name": "nuclear_core",
+          "stats": {
+            "life": -35,
+            "science": -40,
+            "magic": 4,
+            "frequency": -40,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "life": 2,
+            "agility": 9,
+            "resistance": 3,
+            "tp": 1
+          }
+        },
+        {
+          "name": "soursop",
+          "stats": {
+            "strength": 12
+          }
+        },
+        {
+          "name": "chestnut",
+          "stats": {
+            "strength": 12
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "life": -74,
+            "wisdom": -46,
+            "science": -30,
+            "tp": 1
+          }
+        },
+        {
+          "name": "obsidian_plate",
+          "stats": {
+            "strength": 15,
+            "science": 9
+          }
+        }
+      ],
+      "weapons": [
+        "glowing_saber",
+        "lightninger",
+        "neutrino",
+        "heavy_sword"
+      ],
+      "chips": [
+        "protein",
+        "adrenaline",
+        "armor",
+        "wall",
+        "rampart",
+        "steroid",
+        "fortress",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "remission",
+        "solidification",
+        "antidote",
+        "punishment",
+        "jump",
+        "elevation",
+        "knowledge",
+        "grapple",
+        "manumission",
+        "hemorrhage"
+      ]
+    },
+    {
+      "name": "HappyRanger",
+      "weight": 1.0,
+      "leek": 80543,
+      "rank": 48,
+      "talent": 2908,
+      "fight": 55354814,
+      "loadout": null,
+      "characteristics": {
+        "life": 2825,
+        "strength": 516,
+        "wisdom": 457,
+        "agility": 300,
+        "resistance": 479,
+        "science": 149,
+        "magic": 0,
+        "frequency": 166,
+        "cores": 8,
+        "ram": 27,
+        "tp": 30,
+        "mp": 7
+      },
+      "components": [
+        {
+          "name": "chestnut",
+          "stats": {
+            "life": -21,
+            "strength": -13,
+            "resistance": -17,
+            "tp": 1
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "life": -26,
+            "wisdom": 7,
+            "resistance": 1,
+            "ram": 1
+          }
+        },
+        {
+          "name": "gyroscope",
+          "stats": {
+            "life": -40,
+            "strength": -11,
+            "resistance": -31,
+            "science": -30,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "life": -1,
+            "wisdom": 5,
+            "frequency": -1,
+            "ram": 1
+          }
+        },
+        {
+          "name": "nuclear_core",
+          "stats": {
+            "life": -25,
+            "science": 7,
+            "frequency": -23,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "resistance": 6,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 8,
+            "science": 2,
+            "ram": 1
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "wisdom": 5,
+            "ram": 1
+          }
+        }
+      ],
+      "weapons": [
+        "lightninger",
+        "enhanced_lightninger",
+        "heavy_sword",
+        "neutrino"
+      ],
+      "chips": [
+        "leather_boots",
+        "adrenaline",
+        "shield",
+        "armor",
+        "wall",
+        "rampart",
+        "steroid",
+        "fortress",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "inversion",
+        "remission",
+        "carapace",
+        "loam",
+        "solidification",
+        "mirror",
+        "antidote",
+        "punishment",
+        "jump",
+        "elevation",
+        "knowledge",
+        "therapy",
+        "bramble",
+        "dome",
+        "manumission"
+      ]
+    },
+    {
+      "name": "ArthurRoiDeBretagne",
+      "weight": 1.0,
+      "leek": 131876,
+      "rank": 49,
+      "talent": 2907,
+      "fight": 55343262,
+      "loadout": null,
+      "characteristics": {
+        "life": 2820,
+        "strength": 50,
+        "wisdom": 480,
+        "agility": 300,
+        "resistance": 90,
+        "science": 120,
+        "magic": 600,
+        "frequency": 150,
+        "cores": 8,
+        "ram": 25,
+        "tp": 28,
+        "mp": 8
+      },
+      "components": [
         "quince",
+        "thokozani",
         "hylocereus",
         "ssd",
         "chiyembekezo",
-        "hokajin"
+        "motherboard3",
+        "ram3",
+        "motherboard2"
       ],
-      "weapons": ["flame_thrower", "gazor", "double_gun", "revoked_m_laser"],
+      "weapons": [
+        "sword",
+        "flame_thrower",
+        "gazor",
+        "revoked_m_laser"
+      ],
+      "chips": [
+        "bandage",
+        "vaccine",
+        "leather_boots",
+        "motivation",
+        "adrenaline",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "remission",
+        "slow_down",
+        "ball_and_chain",
+        "tranquilizer",
+        "soporific",
+        "venom",
+        "toxin",
+        "plague",
+        "antidote",
+        "punishment",
+        "covid",
+        "elevation",
+        "knowledge",
+        "wizardry",
+        "serum",
+        "arsenic",
+        "manumission"
+      ]
+    },
+    {
+      "name": "gelbaz2",
+      "weight": 1.0,
+      "leek": 46496,
+      "rank": 50,
+      "talent": 2901,
+      "fight": 55341164,
+      "loadout": null,
+      "characteristics": {
+        "life": 3455,
+        "strength": 550,
+        "wisdom": 470,
+        "agility": 230,
+        "resistance": 0,
+        "science": 130,
+        "magic": 120,
+        "frequency": 200,
+        "cores": 18,
+        "ram": 19,
+        "tp": 24,
+        "mp": 7
+      },
+      "components": [
+        "core3",
+        "ram3",
+        "soursop",
+        "hylocereus",
+        "ssd",
+        "motherboard2",
+        "neural_core_pro",
+        "chiyembekezo"
+      ],
+      "weapons": [
+        "heavy_sword",
+        "lightninger",
+        "mysterious_electrisor",
+        "rhino"
+      ],
       "chips": [
         "adrenaline",
-        "inversion",
-        "teleportation",
-        "jump",
-        "grapple",
-        "repotting",
-        "boxing_glove",
-        "tactician_bulb",
-        "serum",
-        "knowledge",
-        "elevation",
-        "remission",
-        "regeneration",
-        "cure",
+        "stalactite",
         "liberation",
-        "leather_boots",
-        "fortress",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "healer_bulb",
+        "lightning_bulb",
+        "metallic_bulb",
+        "remission",
+        "mirror",
+        "burning",
+        "antidote",
+        "punishment",
+        "jump",
+        "elevation",
+        "savant_bulb",
+        "serum",
+        "manumission"
+      ]
+    },
+    {
+      "name": "BlackSlash",
+      "weight": 1.0,
+      "leek": 22825,
+      "rank": 52,
+      "talent": 2892,
+      "fight": 55341168,
+      "loadout": null,
+      "characteristics": {
+        "life": 3310,
+        "strength": 700,
+        "wisdom": 480,
+        "agility": 200,
+        "resistance": 80,
+        "science": 80,
+        "magic": 40,
+        "frequency": 211,
+        "cores": 8,
+        "ram": 21,
+        "tp": 26,
+        "mp": 7
+      },
+      "components": [
+        "ram3",
+        {
+          "name": "soursop",
+          "stats": {
+            "frequency": 1
+          }
+        },
+        "motherboard2",
+        "chestnut",
+        "quince",
+        "hylocereus",
+        "motherboard3",
+        "nuclear_core"
+      ],
+      "weapons": [
+        "lightninger",
+        "katana",
+        "mysterious_electrisor",
+        "heavy_sword"
+      ],
+      "chips": [
+        "protein",
+        "vaccine",
+        "adrenaline",
+        "steroid",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "inversion",
+        "healer_bulb",
+        "lightning_bulb",
+        "metallic_bulb",
+        "antidote",
+        "punishment",
+        "jump",
+        "elevation",
+        "knowledge",
+        "grapple",
+        "savant_bulb",
+        "serum",
+        "manumission"
+      ]
+    },
+    {
+      "name": "Popouille",
+      "weight": 1.0,
+      "leek": 103035,
+      "rank": 53,
+      "talent": 2891,
+      "fight": 55341155,
+      "loadout": "Popouille Solo",
+      "characteristics": {
+        "life": 3257,
+        "strength": 529,
+        "wisdom": 782,
+        "agility": 203,
+        "resistance": 271,
+        "science": 274,
+        "magic": 2,
+        "frequency": 184,
+        "cores": 5,
+        "ram": 20,
+        "tp": 31,
+        "mp": 7
+      },
+      "components": [
+        {
+          "name": "hylocereus",
+          "stats": {
+            "life": 22,
+            "wisdom": -4,
+            "magic": -40,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "life": 18,
+            "tp": 1
+          }
+        },
+        {
+          "name": "nuclear_core",
+          "stats": {
+            "life": -8,
+            "agility": 3,
+            "science": -6,
+            "magic": 2,
+            "frequency": -6,
+            "tp": 1
+          }
+        },
+        {
+          "name": "chestnut",
+          "stats": {
+            "life": -10,
+            "strength": -1,
+            "resistance": -4,
+            "tp": 1
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "life": -12,
+            "wisdom": 16,
+            "resistance": -6
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "life": -67,
+            "wisdom": 50,
+            "resistance": 1
+          }
+        },
+        {
+          "name": "soursop",
+          "stats": {
+            "wisdom": 36
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "life": -1,
+            "wisdom": 54,
+            "science": -10
+          }
+        }
+      ],
+      "weapons": [
+        "lightninger",
+        "quantum_rifle",
+        "heavy_sword",
+        "revoked_m_laser"
+      ],
+      "chips": [
+        "protein",
+        "motivation",
+        "adrenaline",
+        "rage",
+        "shield",
+        "armor",
         "wall",
+        "reflexes",
+        "fortress",
+        "liberation",
+        "regeneration",
+        "armoring",
+        "remission",
+        "mirror",
+        "antidote",
+        "wizard_bulb",
+        "elevation",
+        "transmutation",
+        "serum",
+        "manumission"
+      ]
+    },
+    {
+      "name": "Edmond90",
+      "weight": 1.0,
+      "leek": 105564,
+      "rank": 54,
+      "talent": 2886,
+      "fight": 55351202,
+      "loadout": "Edmond solo",
+      "characteristics": {
+        "life": 3059,
+        "strength": 450,
+        "wisdom": 416,
+        "agility": 283,
+        "resistance": 265,
+        "science": 161,
+        "magic": 624,
+        "frequency": 185,
+        "cores": 4,
+        "ram": 26,
+        "tp": 28,
+        "mp": 6
+      },
+      "components": [
+        {
+          "name": "ssd",
+          "stats": {
+            "life": 2,
+            "wisdom": 1,
+            "tp": 1
+          }
+        },
+        {
+          "name": "chiyembekezo",
+          "stats": {
+            "life": 20,
+            "agility": 2,
+            "magic": 24
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "life": 8,
+            "tp": 1
+          }
+        },
+        {
+          "name": "thokozani",
+          "stats": {
+            "wisdom": 15,
+            "agility": 1,
+            "resistance": 15,
+            "magic": 18
+          }
+        },
+        {
+          "name": "nuclear_core",
+          "stats": {
+            "life": 95,
+            "science": 1,
+            "frequency": 25
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 14,
+            "ram": 1
+          }
+        },
+        {
+          "name": "hylocereus",
+          "stats": {
+            "life": 10,
+            "wisdom": 30,
+            "magic": 12
+          }
+        },
+        {
+          "name": "ram2",
+          "stats": {
+            "life": 50
+          }
+        }
+      ],
+      "weapons": [
+        "lightninger",
+        "glowing_saber",
+        "bazooka",
+        "revoked_m_laser"
+      ],
+      "chips": [
+        "adrenaline",
+        "shield",
+        "armor",
+        "steroid",
+        "warm_up",
+        "fortress",
+        "liberation",
+        "regeneration",
+        "armoring",
+        "inversion",
+        "healer_bulb",
+        "remission",
+        "soporific",
+        "solidification",
         "plague",
-        "toxin",
-        "manumission",
-        "superinfection",
+        "mirror",
+        "burning",
+        "antidote",
+        "punishment",
+        "jump",
         "covid",
+        "elevation",
+        "knowledge",
+        "serum",
+        "arsenic",
+        "bramble"
+      ]
+    },
+    {
+      "name": "JeVoulaisÊtreUnPapillon",
+      "weight": 1.0,
+      "leek": 48427,
+      "rank": 55,
+      "talent": 2885,
+      "fight": 55351222,
+      "loadout": "Papillon solo",
+      "characteristics": {
+        "life": 2849,
+        "strength": 0,
+        "wisdom": 150,
+        "agility": 450,
+        "resistance": 0,
+        "science": 1169,
+        "magic": 0,
+        "frequency": 110,
+        "cores": 19,
+        "ram": 26,
+        "tp": 24,
+        "mp": 5
+      },
+      "components": [
+        {
+          "name": "nuclear_core",
+          "stats": {
+            "life": 8,
+            "science": 53,
+            "frequency": -40
+          }
+        },
+        {
+          "name": "core3",
+          "stats": {
+            "science": 60,
+            "frequency": -25
+          }
+        },
+        {
+          "name": "neural_core_pro",
+          "stats": {
+            "science": 51,
+            "frequency": -25
+          }
+        },
+        {
+          "name": "blue_plum",
+          "stats": {
+            "life": 20,
+            "science": 30
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "life": 2,
+            "science": 61,
+            "frequency": -30
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 18,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ram2",
+          "stats": {
+            "life": 6,
+            "science": 38
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "science": 36
+          }
+        }
+      ],
+      "weapons": [
+        "machine_gun",
+        "j_laser",
+        "quantum_rifle",
+        "unstable_destroyer"
+      ],
+      "chips": [
+        "protein",
+        "seven_league_boots",
+        "adrenaline",
+        "rage",
+        "steroid",
+        "reflexes",
+        "liberation",
+        "regeneration",
+        "healer_bulb",
+        "lightning_bulb",
+        "whip",
+        "acceleration",
+        "thorn",
+        "mirror",
+        "ferocity",
+        "collar",
+        "punishment",
+        "wizard_bulb",
+        "jump",
+        "mutation",
+        "desintegration",
+        "transmutation",
+        "bramble",
+        "manumission",
+        "prism",
+        "maturation"
+      ]
+    },
+    {
+      "name": "RageRanger",
+      "weight": 1.0,
+      "leek": 78870,
+      "rank": 57,
+      "talent": 2869,
+      "fight": 55341148,
+      "loadout": null,
+      "characteristics": {
+        "life": 2908,
+        "strength": 522,
+        "wisdom": 485,
+        "agility": 295,
+        "resistance": 456,
+        "science": 84,
+        "magic": 0,
+        "frequency": 170,
+        "cores": 8,
+        "ram": 27,
+        "tp": 30,
+        "mp": 7
+      },
+      "components": [
+        {
+          "name": "motherboard2",
+          "stats": {
+            "life": -20,
+            "science": -20,
+            "frequency": -20,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "resistance": 6,
+            "ram": 1
+          }
+        },
+        {
+          "name": "chestnut",
+          "stats": {
+            "life": -26,
+            "strength": 39,
+            "resistance": 7
+          }
+        },
+        {
+          "name": "blue_plum",
+          "stats": {
+            "life": -48,
+            "wisdom": 1,
+            "agility": -18,
+            "science": -50,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "life": 84,
+            "wisdom": 3,
+            "science": -6
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "life": -42,
+            "strength": 3,
+            "wisdom": -13,
+            "resistance": -37,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "wisdom": 4,
+            "tp": 1
+          }
+        },
+        {
+          "name": "nuclear_core",
+          "stats": {
+            "life": 4,
+            "tp": 1
+          }
+        }
+      ],
+      "weapons": [
+        "heavy_sword",
+        "neutrino",
+        "lightninger",
+        "unstable_destroyer"
+      ],
+      "chips": [
+        "leather_boots",
+        "adrenaline",
+        "shield",
+        "armor",
+        "wall",
+        "rampart",
+        "steroid",
+        "fortress",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "inversion",
+        "remission",
+        "carapace",
+        "loam",
+        "solidification",
+        "mirror",
+        "antidote",
+        "punishment",
+        "jump",
+        "elevation",
+        "knowledge",
+        "therapy",
+        "bramble",
+        "dome",
+        "manumission"
+      ]
+    },
+    {
+      "name": "CoolRanger",
+      "weight": 1.0,
+      "leek": 79020,
+      "rank": 58,
+      "talent": 2865,
+      "fight": 55354807,
+      "loadout": null,
+      "characteristics": {
+        "life": 2798,
+        "strength": 536,
+        "wisdom": 500,
+        "agility": 235,
+        "resistance": 483,
+        "science": 287,
+        "magic": 0,
+        "frequency": 188,
+        "cores": 8,
+        "ram": 27,
+        "tp": 30,
+        "mp": 7
+      },
+      "components": [
+        {
+          "name": "nuclear_core",
+          "stats": {
+            "life": 20,
+            "science": -3,
+            "frequency": -2,
+            "tp": 1
+          }
+        },
+        {
+          "name": "chestnut",
+          "stats": {
+            "life": -40,
+            "strength": -43,
+            "resistance": -25,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "agility": 1,
+            "ram": 1
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "wisdom": 3,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "wisdom": 3,
+            "ram": 1
+          }
+        },
+        {
+          "name": "gyroscope",
+          "stats": {
+            "strength": 39
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "life": -7,
+            "wisdom": -7,
+            "resistance": -12,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 15,
+            "tp": 1
+          }
+        }
+      ],
+      "weapons": [
+        "neutrino",
+        "lightninger",
+        "quantum_rifle",
+        "heavy_sword"
+      ],
+      "chips": [
+        "leather_boots",
+        "adrenaline",
+        "shield",
+        "armor",
+        "wall",
+        "rampart",
+        "steroid",
+        "fortress",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "inversion",
+        "remission",
+        "carapace",
+        "loam",
+        "solidification",
+        "mirror",
+        "antidote",
+        "punishment",
+        "jump",
+        "elevation",
+        "knowledge",
+        "therapy",
+        "bramble",
+        "dome",
+        "manumission"
+      ]
+    },
+    {
+      "name": "Atomas",
+      "weight": 1.0,
+      "leek": 22484,
+      "rank": 59,
+      "talent": 2865,
+      "fight": 55341156,
+      "loadout": null,
+      "characteristics": {
+        "life": 3005,
+        "strength": 695,
+        "wisdom": 347,
+        "agility": 280,
+        "resistance": 440,
+        "science": 20,
+        "magic": 0,
+        "frequency": 160,
+        "cores": 18,
+        "ram": 23,
+        "tp": 30,
+        "mp": 8
+      },
+      "components": [
+        {
+          "name": "elinvar_spring",
+          "stats": {
+            "strength": 39
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "resistance": 13,
+            "tp": 1
+          }
+        },
+        {
+          "name": "core3",
+          "stats": {
+            "wisdom": 4,
+            "tp": 1
+          }
+        },
+        {
+          "name": "chestnut",
+          "stats": {
+            "life": -6,
+            "strength": 27,
+            "resistance": 18
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "life": -10,
+            "wisdom": 13,
+            "resistance": 29
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "life": -80,
+            "strength": 63
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "life": -29,
+            "science": -20,
+            "frequency": -20,
+            "tp": 1
+          }
+        },
+        {
+          "name": "obsidian_plate",
+          "stats": {
+            "life": 10,
+            "strength": 36
+          }
+        }
+      ],
+      "weapons": [
+        "revoked_m_laser",
+        "lightninger",
+        "neutrino",
+        "heavy_sword"
+      ],
+      "chips": [
+        "leather_boots",
+        "armor",
+        "wall",
+        "rampart",
+        "steroid",
+        "fortress",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "inversion",
+        "fire_bulb",
+        "solidification",
+        "antidote",
+        "jump",
+        "elevation",
+        "knowledge",
+        "therapy",
+        "grapple",
+        "serum",
+        "dome",
+        "manumission",
+        "prototaxite"
+      ]
+    },
+    {
+      "name": "Leekidatore",
+      "weight": 1.0,
+      "leek": 58180,
+      "rank": 60,
+      "talent": 2862,
+      "fight": 55354814,
+      "loadout": "",
+      "characteristics": {
+        "life": 2455,
+        "strength": 0,
+        "wisdom": 590,
+        "agility": 250,
+        "resistance": 240,
+        "science": 640,
+        "magic": 0,
+        "frequency": 220,
+        "cores": 13,
+        "ram": 25,
+        "tp": 28,
+        "mp": 8
+      },
+      "components": [
+        "motherboard3",
+        "neural_core_pro",
+        "motherboard2",
+        "blue_plum",
+        "nuclear_core",
+        "quince",
+        "ram3",
+        "ssd"
+      ],
+      "weapons": [
+        "j_laser",
+        "neutrino",
+        "quantum_rifle",
+        "mysterious_electrisor"
+      ],
+      "chips": [
+        "vaccine",
+        "adrenaline",
+        "rage",
+        "armor",
+        "fortress",
+        "liberation",
+        "regeneration",
+        "armoring",
+        "inversion",
+        "lightning_bulb",
+        "remission",
+        "carapace",
+        "whip",
+        "loam",
+        "fertilizer",
+        "solidification",
+        "ferocity",
+        "jump",
+        "elevation",
+        "knowledge",
+        "repotting",
+        "grapple",
+        "boxing_glove",
+        "serum",
+        "maturation"
+      ]
+    },
+    {
+      "name": "leekattak",
+      "weight": 1.0,
+      "leek": 36264,
+      "rank": 61,
+      "talent": 2854,
+      "fight": 55351222,
+      "loadout": "",
+      "characteristics": {
+        "life": 2940,
+        "strength": 610,
+        "wisdom": 560,
+        "agility": 330,
+        "resistance": 415,
+        "science": 90,
+        "magic": 50,
+        "frequency": 170,
+        "cores": 8,
+        "ram": 22,
+        "tp": 24,
+        "mp": 9
+      },
+      "components": [
+        "motherboard2",
+        "thokozani",
+        "quince",
+        "ram3",
+        "soursop",
+        "chestnut",
+        "motherboard3",
+        "elinvar_spring"
+      ],
+      "weapons": [
+        "heavy_sword",
+        "bazooka",
+        "rhino",
+        "enhanced_lightninger"
+      ],
+      "chips": [
+        "vaccine",
+        "motivation",
+        "adrenaline",
+        "shield",
+        "armor",
+        "steroid",
+        "fortress",
+        "lightning",
+        "liberation",
+        "regeneration",
+        "armoring",
+        "remission",
+        "devil_strike",
+        "solidification",
+        "covetousness",
+        "vampirization",
+        "wizard_bulb",
+        "plasma",
+        "elevation",
+        "knowledge",
+        "savant_bulb",
+        "serum"
+      ]
+    },
+    {
+      "name": "Winston90",
+      "weight": 1.0,
+      "leek": 106498,
+      "rank": 62,
+      "talent": 2849,
+      "fight": 55354813,
+      "loadout": "Winston solo",
+      "characteristics": {
+        "life": 2597,
+        "strength": 462,
+        "wisdom": 346,
+        "agility": 375,
+        "resistance": 10,
+        "science": 622,
+        "magic": 50,
+        "frequency": 180,
+        "cores": 5,
+        "ram": 26,
+        "tp": 29,
+        "mp": 7
+      },
+      "components": [
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 14,
+            "ram": 1
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "life": 2,
+            "wisdom": 1,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ram2",
+          "stats": {
+            "life": 24,
+            "science": 24
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "life": 8,
+            "tp": 1
+          }
+        },
+        {
+          "name": "propulsor2",
+          "stats": {
+            "agility": 31
+          }
+        },
+        {
+          "name": "nuclear_core",
+          "stats": {
+            "life": 54,
+            "science": 1
+          }
+        },
+        {
+          "name": "power_supply",
+          "stats": {
+            "science": 24
+          }
+        },
+        {
+          "name": "thokozani",
+          "stats": {
+            "strength": 12,
+            "wisdom": 15,
+            "agility": 14,
+            "science": 3
+          }
+        }
+      ],
+      "weapons": [
+        "lightninger",
+        "quantum_rifle",
+        "j_laser",
+        "mysterious_electrisor"
+      ],
+      "chips": [
+        "seven_league_boots",
+        "rage",
+        "steroid",
+        "reflexes",
+        "liberation",
+        "regeneration",
+        "armoring",
+        "inversion",
+        "fire_bulb",
+        "iced_bulb",
+        "metallic_bulb",
+        "remission",
+        "fertilizer",
+        "mirror",
+        "ferocity",
+        "bark",
+        "antidote",
+        "jump",
+        "elevation",
+        "knowledge",
+        "desintegration",
+        "transmutation",
+        "serum",
+        "bramble",
+        "manumission"
+      ]
+    },
+    {
+      "name": "Wolip",
+      "weight": 1.0,
+      "leek": 132,
+      "rank": 63,
+      "talent": 2841,
+      "fight": 55351218,
+      "loadout": null,
+      "characteristics": {
+        "life": 2207,
+        "strength": 30,
+        "wisdom": 309,
+        "agility": 232,
+        "resistance": 548,
+        "science": 20,
+        "magic": 680,
+        "frequency": 200,
+        "cores": 16,
+        "ram": 20,
+        "tp": 29,
+        "mp": 9
+      },
+      "components": [
+        {
+          "name": "motherboard3",
+          "stats": {
+            "wisdom": 6,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 20,
+            "tp": 1
+          }
+        },
+        {
+          "name": "chiyembekezo",
+          "stats": {
+            "magic": 36
+          }
+        },
+        {
+          "name": "thokozani",
+          "stats": {
+            "strength": -50,
+            "wisdom": -26,
+            "agility": 2,
+            "resistance": 17,
+            "science": -50,
+            "magic": 55
+          }
+        },
+        {
+          "name": "elinvar_spring",
+          "stats": {
+            "resistance": 45
+          }
+        },
+        {
+          "name": "hokajin",
+          "stats": {
+            "life": -10,
+            "resistance": 2,
+            "magic": 39
+          }
+        },
+        {
+          "name": "core3",
+          "stats": {
+            "resistance": 1,
+            "cores": 1
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "life": 27,
+            "wisdom": -1,
+            "resistance": 38
+          }
+        }
+      ],
+      "weapons": [
+        "plutonium_bazooka",
+        "sun_spear",
+        "b_laser",
+        "neutrino"
+      ],
+      "chips": [
+        "leather_boots",
+        "motivation",
+        "adrenaline",
+        "armor",
+        "rampart",
+        "fortress",
+        "liberation",
+        "teleportation",
+        "inversion",
+        "remission",
+        "slow_down",
+        "ball_and_chain",
+        "covetousness",
+        "jump",
+        "elevation",
+        "repotting",
+        "therapy",
+        "grapple",
+        "boxing_glove",
+        "tactician_bulb"
+      ]
+    },
+    {
+      "name": "XpliciT",
+      "weight": 1.0,
+      "leek": 13024,
+      "rank": 66,
+      "talent": 2824,
+      "fight": 55341192,
+      "loadout": "XpliciT K4s",
+      "characteristics": {
+        "life": 3054,
+        "strength": 647,
+        "wisdom": 308,
+        "agility": 153,
+        "resistance": 493,
+        "science": 80,
+        "magic": 40,
+        "frequency": 158,
+        "cores": 8,
+        "ram": 23,
+        "tp": 31,
+        "mp": 8
+      },
+      "components": [
+        {
+          "name": "motherboard3",
+          "stats": {
+            "agility": 3,
+            "tp": 1
+          }
+        },
+        {
+          "name": "chiyembekezo",
+          "stats": {
+            "life": -101,
+            "strength": 55,
+            "agility": -30,
+            "magic": -44
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "life": 1,
+            "science": -20,
+            "frequency": 5,
+            "tp": 1
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "life": -39,
+            "wisdom": -4,
+            "resistance": -29,
+            "tp": 1
+          }
+        },
+        "gyroscope",
+        {
+          "name": "ssd",
+          "stats": {
+            "life": -38,
+            "wisdom": -28,
+            "science": -30,
+            "magic": 4,
+            "tp": 1
+          }
+        },
+        {
+          "name": "chestnut",
+          "stats": {
+            "strength": 12
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "resistance": 12,
+            "tp": 1
+          }
+        }
+      ],
+      "weapons": [
+        "m_laser",
+        "glowing_saber",
+        "heavy_sword",
+        "enhanced_lightninger"
+      ],
+      "chips": [
+        "adrenaline",
+        "armor",
+        "rampart",
+        "steroid",
+        "fortress",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "inversion",
+        "remission",
+        "carapace",
+        "solidification",
+        "thorn",
+        "antidote",
+        "punishment",
+        "jump",
+        "elevation",
+        "knowledge",
+        "grapple",
+        "serum",
+        "hemorrhage",
+        "neutronium"
+      ]
+    },
+    {
+      "name": "Lisou90",
+      "weight": 1.0,
+      "leek": 105861,
+      "rank": 67,
+      "talent": 2820,
+      "fight": 55351093,
+      "loadout": "Lisou solo",
+      "characteristics": {
+        "life": 2736,
+        "strength": 497,
+        "wisdom": 386,
+        "agility": 264,
+        "resistance": 591,
+        "science": 164,
+        "magic": 50,
+        "frequency": 185,
+        "cores": 4,
+        "ram": 26,
+        "tp": 31,
+        "mp": 7
+      },
+      "components": [
+        {
+          "name": "ram2",
+          "stats": {
+            "life": 14,
+            "ram": 1
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "life": 8,
+            "tp": 1
+          }
+        },
+        {
+          "name": "obsidian_plate",
+          "stats": {
+            "life": 58,
+            "strength": 15,
+            "resistance": 21
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "life": 2,
+            "wisdom": 1,
+            "tp": 1
+          }
+        },
+        {
+          "name": "thokozani",
+          "stats": {
+            "strength": 12,
+            "wisdom": 15,
+            "agility": 14,
+            "science": 3
+          }
+        },
+        {
+          "name": "nuclear_core",
+          "stats": {
+            "life": 95,
+            "science": 1,
+            "frequency": 25
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 4,
+            "tp": 1
+          }
+        },
+        "quince"
+      ],
+      "weapons": [
+        "neutrino",
+        "bazooka",
+        "heavy_sword",
+        "enhanced_lightninger"
+      ],
+      "chips": [
+        "adrenaline",
+        "shield",
+        "armor",
+        "wall",
+        "steroid",
+        "warm_up",
+        "fortress",
+        "iceberg",
+        "lightning",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "inversion",
+        "healer_bulb",
+        "remission",
+        "solidification",
+        "mirror",
+        "antidote",
+        "jump",
+        "elevation",
+        "knowledge",
+        "chilli_pepper",
+        "serum",
+        "bramble",
+        "manumission"
+      ]
+    },
+    {
+      "name": "gelbaz3",
+      "weight": 1.0,
+      "leek": 47098,
+      "rank": 71,
+      "talent": 2812,
+      "fight": 55351048,
+      "loadout": null,
+      "characteristics": {
+        "life": 3040,
+        "strength": 610,
+        "wisdom": 470,
+        "agility": 230,
+        "resistance": 50,
+        "science": 130,
+        "magic": 90,
+        "frequency": 170,
+        "cores": 14,
+        "ram": 19,
+        "tp": 25,
+        "mp": 6
+      },
+      "components": [
+        "core3",
+        "ram3",
+        "thokozani",
+        "power_supply",
+        "motherboard2",
+        "ssd",
+        "nephelium",
+        "hylocereus"
+      ],
+      "weapons": [
+        "katana",
+        "m_laser",
+        "rhino",
+        "enhanced_lightninger"
+      ],
+      "chips": [
+        "adrenaline",
+        "stalactite",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "healer_bulb",
+        "lightning_bulb",
+        "metallic_bulb",
+        "remission",
+        "mirror",
+        "burning",
+        "antidote",
+        "punishment",
+        "jump",
+        "elevation",
+        "savant_bulb",
+        "serum",
+        "manumission"
+      ]
+    },
+    {
+      "name": "buffaloLeek",
+      "weight": 1.0,
+      "leek": 52018,
+      "rank": 73,
+      "talent": 2799,
+      "fight": 55343239,
+      "loadout": null,
+      "characteristics": {
+        "life": 3422,
+        "strength": 600,
+        "wisdom": 521,
+        "agility": 290,
+        "resistance": 50,
+        "science": 100,
+        "magic": 170,
+        "frequency": 170,
+        "cores": 14,
+        "ram": 19,
+        "tp": 23,
+        "mp": 7
+      },
+      "components": [
+        "ssd",
+        "core3",
+        "thokozani",
+        "ram3",
+        "motherboard2",
+        "soursop",
+        "chiyembekezo",
+        "hylocereus"
+      ],
+      "weapons": [
+        "rifle",
+        "mysterious_electrisor",
+        "rhino",
+        "katana"
+      ],
+      "chips": [
+        "adrenaline",
+        "stalactite",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "healer_bulb",
+        "lightning_bulb",
+        "metallic_bulb",
+        "remission",
+        "mirror",
+        "burning",
+        "antidote",
+        "punishment",
+        "jump",
+        "elevation",
+        "savant_bulb",
+        "serum",
+        "manumission"
+      ]
+    },
+    {
+      "name": "Overbeek",
+      "weight": 1.0,
+      "leek": 126171,
+      "rank": 75,
+      "talent": 2794,
+      "fight": 55354794,
+      "loadout": "Overbeek K4s",
+      "characteristics": {
+        "life": 3464,
+        "strength": 572,
+        "wisdom": 424,
+        "agility": 181,
+        "resistance": 405,
+        "science": 93,
+        "magic": 70,
+        "frequency": 101,
+        "cores": 8,
+        "ram": 19,
+        "tp": 30,
+        "mp": 8
+      },
+      "components": [
+        {
+          "name": "neural_core_pro",
+          "stats": {
+            "science": -49,
+            "frequency": -30,
+            "tp": 1
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "life": -26,
+            "wisdom": 1,
+            "science": -18,
+            "frequency": -19,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "life": -58,
+            "wisdom": -9,
+            "science": -30,
+            "magic": 5,
+            "tp": 1
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "agility": 12,
+            "tp": 1
+          }
+        },
+        {
+          "name": "chestnut",
+          "stats": {
+            "life": -8,
+            "strength": 20,
+            "resistance": -19
+          }
+        },
+        "gyroscope",
+        {
+          "name": "chiyembekezo",
+          "stats": {
+            "life": -13,
+            "agility": -11,
+            "resistance": 5,
+            "magic": -15,
+            "tp": 1
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "life": 4,
+            "strength": 12,
+            "wisdom": 2,
+            "resistance": -1
+          }
+        }
+      ],
+      "weapons": [
+        "glowing_saber",
+        "neutrino",
+        "lightninger",
+        "heavy_sword"
+      ],
+      "chips": [
+        "adrenaline",
+        "armor",
+        "wall",
+        "rampart",
+        "steroid",
+        "fortress",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "inversion",
+        "remission",
+        "solidification",
+        "antidote",
+        "punishment",
+        "jump",
+        "elevation",
+        "grapple",
+        "manumission",
+        "hemorrhage"
+      ]
+    },
+    {
+      "name": "Figue",
+      "weight": 1.0,
+      "leek": 102502,
+      "rank": 76,
+      "talent": 2776,
+      "fight": 55341212,
+      "loadout": null,
+      "characteristics": {
+        "life": 2880,
+        "strength": 50,
+        "wisdom": 530,
+        "agility": 460,
+        "resistance": 90,
+        "science": 120,
+        "magic": 640,
+        "frequency": 150,
+        "cores": 8,
+        "ram": 23,
+        "tp": 26,
+        "mp": 7
+      },
+      "components": [
+        "chiyembekezo",
+        "hylocereus",
+        "ram3",
+        "motherboard3",
+        "thokozani",
+        "quince",
+        "motherboard2",
+        "ssd"
+      ],
+      "weapons": [
+        "unbridled_gazor",
+        "sword",
+        "katana",
+        "flame_thrower"
+      ],
+      "chips": [
+        "motivation",
+        "adrenaline",
+        "regeneration",
+        "armoring",
+        "remission",
+        "slow_down",
+        "ball_and_chain",
+        "tranquilizer",
+        "soporific",
+        "venom",
+        "toxin",
+        "plague",
+        "fracture",
+        "antidote",
+        "covid",
+        "elevation",
+        "knowledge",
         "wizardry",
+        "serum",
+        "brainwashing",
+        "arsenic",
+        "manumission",
+        "prism"
+      ]
+    },
+    {
+      "name": "Kawail",
+      "weight": 1.0,
+      "leek": 31993,
+      "rank": 77,
+      "talent": 2765,
+      "fight": 55341199,
+      "loadout": "solo",
+      "characteristics": {
+        "life": 2920,
+        "strength": 685,
+        "wisdom": 300,
+        "agility": 200,
+        "resistance": 300,
+        "science": 100,
+        "magic": 0,
+        "frequency": 200,
+        "cores": 18,
+        "ram": 21,
+        "tp": 25,
+        "mp": 8
+      },
+      "components": [
+        "motherboard2",
+        "soursop",
+        "core3",
+        "obsidian_plate",
+        "ram3",
+        "quince",
+        "motherboard3",
+        "gyroscope"
+      ],
+      "weapons": [
+        "sword",
+        "rhino",
+        "heavy_sword",
+        "enhanced_lightninger"
+      ],
+      "chips": [
+        "protein",
+        "leather_boots",
+        "motivation",
+        "adrenaline",
+        "shield",
+        "armor",
+        "wall",
+        "steroid",
+        "fortress",
+        "liberation",
+        "teleportation",
+        "armoring",
+        "remission",
+        "antidote",
+        "covetousness",
+        "jump",
+        "elevation",
+        "knowledge",
+        "corn",
+        "serum",
+        "prism"
+      ]
+    },
+    {
+      "name": "SuperPanda",
+      "weight": 1.0,
+      "leek": 1299,
+      "rank": 78,
+      "talent": 2762,
+      "fight": 55341201,
+      "loadout": null,
+      "characteristics": {
+        "life": 2740,
+        "strength": 500,
+        "wisdom": 620,
+        "agility": 405,
+        "resistance": 50,
+        "science": 200,
+        "magic": 90,
+        "frequency": 210,
+        "cores": 14,
+        "ram": 19,
+        "tp": 25,
+        "mp": 7
+      },
+      "components": [
+        "ram3",
+        "core3",
+        "motherboard2",
+        "soursop",
+        "ssd",
+        "thokozani",
+        "hylocereus",
+        "nuclear_core"
+      ],
+      "weapons": [
+        "mysterious_electrisor",
+        "lightninger",
+        "rifle",
+        "m_laser"
+      ],
+      "chips": [
+        "protein",
+        "vaccine",
+        "adrenaline",
+        "rage",
+        "steroid",
+        "warm_up",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "remission",
+        "thorn",
+        "mirror",
+        "antidote",
+        "jump",
+        "elevation",
+        "knowledge",
+        "savant_bulb",
+        "serum"
+      ]
+    },
+    {
+      "name": "Illian",
+      "weight": 1.0,
+      "leek": 19160,
+      "rank": 80,
+      "talent": 2756,
+      "fight": 55343231,
+      "loadout": "19160-ILLIAN-SOLO",
+      "characteristics": {
+        "life": 2660,
+        "strength": 596,
+        "wisdom": 260,
+        "agility": 200,
+        "resistance": 404,
+        "science": 540,
+        "magic": 0,
+        "frequency": 215,
+        "cores": 8,
+        "ram": 22,
+        "tp": 29,
+        "mp": 7
+      },
+      "components": [
+        {
+          "name": "chestnut",
+          "stats": {
+            "strength": 24,
+            "resistance": 4
+          }
+        },
+        "motherboard3",
+        "quince",
+        "ram3",
+        "nuclear_core",
+        {
+          "name": "motherboard2",
+          "stats": {
+            "frequency": 25
+          }
+        },
+        "gyroscope",
+        {
+          "name": "obsidian_plate",
+          "stats": {
+            "strength": 12
+          }
+        }
+      ],
+      "weapons": [
+        "glowing_saber",
+        "quantum_rifle",
+        "lightninger",
+        "mysterious_electrisor"
+      ],
+      "chips": [
+        "seven_league_boots",
+        "adrenaline",
+        "rage",
+        "armor",
+        "wall",
+        "steroid",
+        "reflexes",
+        "warm_up",
+        "fortress",
+        "iceberg",
+        "rockfall",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "inversion",
+        "remission",
+        "mirror",
+        "antidote",
+        "jump",
+        "bramble",
+        "manumission",
+        "prism"
+      ]
+    },
+    {
+      "name": "gelbaz",
+      "weight": 1.0,
+      "leek": 46147,
+      "rank": 81,
+      "talent": 2749,
+      "fight": 55341206,
+      "loadout": null,
+      "characteristics": {
+        "life": 2375,
+        "strength": 610,
+        "wisdom": 400,
+        "agility": 300,
+        "resistance": 50,
+        "science": 220,
+        "magic": 50,
+        "frequency": 180,
+        "cores": 18,
+        "ram": 25,
+        "tp": 24,
+        "mp": 6
+      },
+      "components": [
+        "neural_core_pro",
+        "ram3",
+        "core3",
+        "thokozani",
+        "ssd",
+        "motherboard2",
+        "ram2",
+        "nephelium"
+      ],
+      "weapons": [
+        "revoked_m_laser",
+        "rhino",
+        "bazooka",
+        "heavy_sword"
+      ],
+      "chips": [
+        "vaccine",
+        "adrenaline",
+        "stalactite",
+        "iceberg",
+        "lightning",
+        "liberation",
+        "regeneration",
+        "meteorite",
+        "teleportation",
+        "armoring",
+        "healer_bulb",
+        "lightning_bulb",
+        "metallic_bulb",
+        "remission",
+        "mirror",
+        "burning",
+        "antidote",
+        "punishment",
+        "covetousness",
+        "wizard_bulb",
+        "jump",
+        "elevation",
+        "savant_bulb",
+        "serum",
+        "manumission"
+      ]
+    },
+    {
+      "name": "LeewoK",
+      "weight": 1.0,
+      "leek": 9605,
+      "rank": 82,
+      "talent": 2744,
+      "fight": 55341218,
+      "loadout": "LeewoK K4s",
+      "characteristics": {
+        "life": 2974,
+        "strength": 602,
+        "wisdom": 393,
+        "agility": 203,
+        "resistance": 485,
+        "science": 100,
+        "magic": 0,
+        "frequency": 130,
+        "cores": 9,
+        "ram": 24,
+        "tp": 28,
+        "mp": 9
+      },
+      "components": [
+        {
+          "name": "motherboard3",
+          "stats": {
+            "agility": 3,
+            "tp": 1
+          }
+        },
+        "gyroscope",
+        {
+          "name": "obsidian_plate",
+          "stats": {
+            "resistance": 12
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "life": -60,
+            "science": -20,
+            "frequency": -20,
+            "tp": 1
+          }
+        },
+        {
+          "name": "thokozani",
+          "stats": {
+            "strength": 72,
+            "wisdom": -13,
+            "agility": -50,
+            "resistance": -50,
+            "science": -50,
+            "magic": -50
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "life": -80,
+            "wisdom": -2,
+            "resistance": -37,
+            "tp": 1
+          }
+        },
+        "ram3",
+        {
+          "name": "ssd",
+          "stats": {
+            "life": -1,
+            "wisdom": -7,
+            "science": -10,
+            "tp": 1
+          }
+        }
+      ],
+      "weapons": [
+        "neutrino",
+        "glowing_saber",
+        "lightninger",
+        "heavy_sword"
+      ],
+      "chips": [
+        "adrenaline",
+        "armor",
+        "rampart",
+        "steroid",
+        "fortress",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "inversion",
+        "remission",
+        "carapace",
+        "solidification",
+        "thorn",
+        "antidote",
+        "punishment",
+        "jump",
+        "elevation",
+        "knowledge",
+        "grapple",
+        "serum",
+        "manumission",
+        "hemorrhage",
+        "neutronium"
+      ]
+    },
+    {
+      "name": "Deatheater",
+      "weight": 1.0,
+      "leek": 40874,
+      "rank": 86,
+      "talent": 2731,
+      "fight": 55343237,
+      "loadout": null,
+      "characteristics": {
+        "life": 2998,
+        "strength": 872,
+        "wisdom": 469,
+        "agility": 348,
+        "resistance": 498,
+        "science": 20,
+        "magic": 0,
+        "frequency": 155,
+        "cores": 5,
+        "ram": 20,
+        "tp": 27,
+        "mp": 8
+      },
+      "components": [
+        {
+          "name": "soursop",
+          "stats": {
+            "strength": 24,
+            "wisdom": 15
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "wisdom": 1,
+            "tp": 1
+          }
+        },
+        {
+          "name": "chestnut",
+          "stats": {
+            "strength": 39,
+            "resistance": 4
+          }
+        },
+        {
+          "name": "motherboard3",
+          "stats": {
+            "wisdom": 12,
+            "tp": 1
+          }
+        },
+        {
+          "name": "thokozani",
+          "stats": {
+            "strength": 66,
+            "agility": 2,
+            "science": -50,
+            "magic": -50
+          }
+        },
+        {
+          "name": "quince",
+          "stats": {
+            "life": 1,
+            "wisdom": -1,
+            "resistance": 4
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "life": -70,
+            "strength": 14,
+            "science": -30,
+            "tp": 1
+          }
+        },
+        {
+          "name": "elinvar_spring",
+          "stats": {
+            "life": -10,
+            "strength": 39,
+            "agility": 16,
+            "resistance": 1
+          }
+        }
+      ],
+      "weapons": [
+        "rhino",
+        "electrisor",
+        "heavy_sword",
+        "revoked_m_laser"
+      ],
+      "chips": [
+        "adrenaline",
+        "shield",
+        "armor",
+        "wall",
+        "steroid",
+        "fortress",
+        "stalactite",
+        "iceberg",
+        "liberation",
+        "regeneration",
+        "meteorite",
+        "armoring",
+        "remission",
+        "solidification",
+        "antidote",
+        "punishment",
+        "elevation",
+        "knowledge",
+        "serum",
+        "manumission"
+      ]
+    },
+    {
+      "name": "monPetitPoireau",
+      "weight": 1.0,
+      "leek": 9174,
+      "rank": 87,
+      "talent": 2727,
+      "fight": 55341209,
+      "loadout": null,
+      "characteristics": {
+        "life": 2740,
+        "strength": 600,
+        "wisdom": 620,
+        "agility": 350,
+        "resistance": 50,
+        "science": 200,
+        "magic": 90,
+        "frequency": 210,
+        "cores": 14,
+        "ram": 19,
+        "tp": 23,
+        "mp": 7
+      },
+      "components": [
+        "core3",
+        "ram3",
+        "motherboard2",
+        "soursop",
+        "ssd",
+        "thokozani",
+        "nuclear_core",
+        "hylocereus"
+      ],
+      "weapons": [
+        "lightninger",
+        "m_laser",
+        "rifle",
+        "revoked_m_laser"
+      ],
+      "chips": [
+        "protein",
+        "vaccine",
+        "adrenaline",
+        "rage",
+        "steroid",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "loam",
+        "fertilizer",
+        "antidote",
+        "wizard_bulb",
+        "jump",
+        "elevation",
+        "knowledge",
+        "savant_bulb",
+        "serum",
+        "manumission"
+      ]
+    },
+    {
+      "name": "Estephan",
+      "weight": 1.0,
+      "leek": 82322,
+      "rank": 88,
+      "talent": 2721,
+      "fight": 55343349,
+      "loadout": null,
+      "characteristics": {
+        "life": 2880,
+        "strength": 50,
+        "wisdom": 420,
+        "agility": 310,
+        "resistance": 50,
+        "science": 140,
+        "magic": 670,
+        "frequency": 190,
+        "cores": 14,
+        "ram": 19,
+        "tp": 28,
+        "mp": 5
+      },
+      "components": [
+        "core3",
+        "motherboard2",
+        "thokozani",
+        "hylocereus",
+        "ram3",
+        "nuclear_core",
+        "ssd",
+        "chiyembekezo"
+      ],
+      "weapons": [
+        "sword",
+        "gazor",
+        "flame_thrower",
+        "mysterious_electrisor"
+      ],
+      "chips": [
+        "motivation",
+        "adrenaline",
+        "warm_up",
+        "regeneration",
+        "healer_bulb",
+        "metallic_bulb",
+        "remission",
+        "tranquilizer",
+        "soporific",
+        "toxin",
+        "plague",
+        "antidote",
+        "covetousness",
+        "covid",
+        "elevation",
+        "knowledge",
+        "wizardry",
+        "serum",
         "arsenic"
+      ]
+    },
+    {
+      "name": "MimiTheta",
+      "weight": 1.0,
+      "leek": 77540,
+      "rank": 90,
+      "talent": 2717,
+      "fight": 55343234,
+      "loadout": null,
+      "characteristics": {
+        "life": 3146,
+        "strength": 620,
+        "wisdom": 110,
+        "agility": 510,
+        "resistance": 60,
+        "science": 80,
+        "magic": 40,
+        "frequency": 191,
+        "cores": 5,
+        "ram": 18,
+        "tp": 29,
+        "mp": 7
+      },
+      "components": [
+        "ram3",
+        "soursop",
+        "motherboard3",
+        "nuclear_core",
+        "nephelium",
+        "chestnut",
+        "elinvar_spring",
+        "hylocereus"
+      ],
+      "weapons": [
+        "rhino",
+        "revoked_m_laser",
+        "machine_gun",
+        "heavy_sword"
+      ],
+      "chips": [
+        "protein",
+        "stretching",
+        "leather_boots",
+        "motivation",
+        "adrenaline",
+        "spark",
+        "steroid",
+        "warm_up",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "inversion",
+        "punishment",
+        "covetousness",
+        "jump",
+        "bramble",
+        "prism"
+      ]
+    },
+    {
+      "name": "MimiEta",
+      "weight": 1.0,
+      "leek": 77417,
+      "rank": 92,
+      "talent": 2708,
+      "fight": 55343356,
+      "loadout": null,
+      "characteristics": {
+        "life": 3142,
+        "strength": 620,
+        "wisdom": 110,
+        "agility": 510,
+        "resistance": 60,
+        "science": 80,
+        "magic": 40,
+        "frequency": 192,
+        "cores": 5,
+        "ram": 18,
+        "tp": 29,
+        "mp": 7
+      },
+      "components": [
+        "ram3",
+        "soursop",
+        "motherboard3",
+        "nuclear_core",
+        "nephelium",
+        "chestnut",
+        "elinvar_spring",
+        "hylocereus"
+      ],
+      "weapons": [
+        "heavy_sword",
+        "machine_gun",
+        "rhino",
+        "enhanced_lightninger"
+      ],
+      "chips": [
+        "protein",
+        "stretching",
+        "leather_boots",
+        "motivation",
+        "adrenaline",
+        "spark",
+        "steroid",
+        "warm_up",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "inversion",
+        "punishment",
+        "covetousness",
+        "jump",
+        "bramble",
+        "prism"
+      ]
+    },
+    {
+      "name": "MimiEpsilon",
+      "weight": 1.0,
+      "leek": 77182,
+      "rank": 94,
+      "talent": 2702,
+      "fight": 55343350,
+      "loadout": null,
+      "characteristics": {
+        "life": 3266,
+        "strength": 620,
+        "wisdom": 110,
+        "agility": 510,
+        "resistance": 60,
+        "science": 80,
+        "magic": 40,
+        "frequency": 193,
+        "cores": 5,
+        "ram": 18,
+        "tp": 29,
+        "mp": 6
+      },
+      "components": [
+        "ram3",
+        "soursop",
+        "motherboard3",
+        "nuclear_core",
+        "nephelium",
+        "chestnut",
+        "elinvar_spring",
+        "hylocereus"
+      ],
+      "weapons": [
+        "mysterious_electrisor",
+        "heavy_sword",
+        "rhino",
+        "machine_gun"
+      ],
+      "chips": [
+        "protein",
+        "stretching",
+        "leather_boots",
+        "motivation",
+        "adrenaline",
+        "spark",
+        "steroid",
+        "warm_up",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "inversion",
+        "punishment",
+        "covetousness",
+        "jump",
+        "bramble",
+        "prism"
+      ]
+    },
+    {
+      "name": "cch",
+      "weight": 1.0,
+      "leek": 134981,
+      "rank": 96,
+      "talent": 2688,
+      "fight": 55322003,
+      "loadout": "Solo_fight!",
+      "characteristics": {
+        "life": 2521,
+        "strength": 30,
+        "wisdom": 604,
+        "agility": 107,
+        "resistance": 331,
+        "science": 137,
+        "magic": 707,
+        "frequency": 150,
+        "cores": 4,
+        "ram": 21,
+        "tp": 26,
+        "mp": 6
+      },
+      "components": [
+        {
+          "name": "amethyst_ring",
+          "stats": {
+            "life": 10,
+            "magic": 9
+          }
+        },
+        {
+          "name": "power_supply",
+          "stats": {
+            "frequency": 10
+          }
+        },
+        {
+          "name": "motherboard2",
+          "stats": {
+            "wisdom": 15
+          }
+        },
+        {
+          "name": "chiyembekezo",
+          "stats": {
+            "magic": 12
+          }
+        },
+        {
+          "name": "ram3",
+          "stats": {
+            "life": 11
+          }
+        },
+        {
+          "name": "ssd",
+          "stats": {
+            "wisdom": 12
+          }
+        },
+        {
+          "name": "strawberry",
+          "stats": {
+            "wisdom": 3
+          }
+        },
+        {
+          "name": "thokozani",
+          "stats": {
+            "strength": -20,
+            "wisdom": -6,
+            "agility": -13,
+            "resistance": -19,
+            "science": -13,
+            "magic": -4,
+            "tp": 1
+          }
+        }
+      ],
+      "weapons": [
+        "flame_thrower",
+        "double_gun",
+        "gazor",
+        "unbridled_gazor"
+      ],
+      "chips": [
+        "vaccine",
+        "adrenaline",
+        "wall",
+        "fortress",
+        "regeneration",
+        "armoring",
+        "remission",
+        "slow_down",
+        "ball_and_chain",
+        "soporific",
+        "venom",
+        "toxin",
+        "plague",
+        "antidote",
+        "elevation",
+        "knowledge",
+        "wizardry",
+        "savant_bulb",
+        "serum",
+        "arsenic",
+        "manumission"
+      ]
+    },
+    {
+      "name": "Belail",
+      "weight": 1.0,
+      "leek": 46378,
+      "rank": 97,
+      "talent": 2683,
+      "fight": 55326099,
+      "loadout": "solo",
+      "characteristics": {
+        "life": 2180,
+        "strength": 660,
+        "wisdom": 220,
+        "agility": 227,
+        "resistance": 240,
+        "science": 200,
+        "magic": 0,
+        "frequency": 210,
+        "cores": 22,
+        "ram": 28,
+        "tp": 25,
+        "mp": 6
+      },
+      "components": [
+        "ram3",
+        "core3",
+        "neural_core_pro",
+        "motherboard2",
+        "ram2",
+        {
+          "name": "power_supply",
+          "stats": {
+            "agility": -13,
+            "science": -10,
+            "frequency": -20,
+            "ram": 1
+          }
+        },
+        "motherboard3",
+        "gyroscope"
+      ],
+      "weapons": [
+        "neutrino",
+        "rhino",
+        "rifle",
+        "enhanced_lightninger"
+      ],
+      "chips": [
+        "protein",
+        "leather_boots",
+        "motivation",
+        "adrenaline",
+        "shield",
+        "armor",
+        "wall",
+        "steroid",
+        "fortress",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "healer_bulb",
+        "lightning_bulb",
+        "remission",
+        "carapace",
+        "solidification",
+        "antidote",
+        "covetousness",
+        "wizard_bulb",
+        "jump",
+        "elevation",
+        "chilli_pepper",
+        "tactician_bulb",
+        "savant_bulb",
+        "serum",
+        "manumission"
+      ]
+    },
+    {
+      "name": "jesseJamesLeek",
+      "weight": 1.0,
+      "leek": 51346,
+      "rank": 98,
+      "talent": 2680,
+      "fight": 55343359,
+      "loadout": null,
+      "characteristics": {
+        "life": 2760,
+        "strength": 520,
+        "wisdom": 380,
+        "agility": 270,
+        "resistance": 80,
+        "science": 60,
+        "magic": 80,
+        "frequency": 175,
+        "cores": 17,
+        "ram": 22,
+        "tp": 26,
+        "mp": 6
+      },
+      "components": [
+        "core3",
+        "core2",
+        "ram2",
+        "ssd",
+        "chiyembekezo",
+        "ram3",
+        "obsidian_plate",
+        "power_supply"
+      ],
+      "weapons": [
+        "bazooka",
+        "rhino",
+        "revoked_m_laser",
+        "heavy_sword"
+      ],
+      "chips": [
+        "vaccine",
+        "adrenaline",
+        "stalactite",
+        "lightning",
+        "liberation",
+        "regeneration",
+        "teleportation",
+        "armoring",
+        "healer_bulb",
+        "lightning_bulb",
+        "metallic_bulb",
+        "remission",
+        "burning",
+        "antidote",
+        "punishment",
+        "covetousness",
+        "wizard_bulb",
+        "jump",
+        "elevation",
+        "savant_bulb",
+        "serum",
+        "manumission"
+      ]
+    },
+    {
+      "name": "koe",
+      "weight": 1.0,
+      "leek": 131032,
+      "rank": 99,
+      "talent": 2664,
+      "fight": 55343357,
+      "loadout": null,
+      "characteristics": {
+        "life": 3465,
+        "strength": 50,
+        "wisdom": 430,
+        "agility": 230,
+        "resistance": 0,
+        "science": 70,
+        "magic": 620,
+        "frequency": 170,
+        "cores": 14,
+        "ram": 27,
+        "tp": 23,
+        "mp": 7
+      },
+      "components": [
+        "hylocereus",
+        "motherboard2",
+        "ssd",
+        "ram3",
+        "soursop",
+        "ram2",
+        "chiyembekezo",
+        "core3"
+      ],
+      "weapons": [
+        "gazor",
+        "unbridled_gazor",
+        "double_gun",
+        "flame_thrower"
+      ],
+      "chips": [
+        "cure",
+        "stretching",
+        "leather_boots",
+        "adrenaline",
+        "liberation",
+        "regeneration",
+        "armoring",
+        "remission",
+        "slow_down",
+        "ball_and_chain",
+        "soporific",
+        "venom",
+        "toxin",
+        "plague",
+        "burning",
+        "antidote",
+        "jump",
+        "elevation",
+        "knowledge",
+        "wizardry",
+        "tactician_bulb",
+        "savant_bulb",
+        "serum",
+        "brainwashing",
+        "arsenic",
+        "bramble",
+        "manumission"
       ]
     }
   ]

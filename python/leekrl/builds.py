@@ -1,4 +1,5 @@
-"""Known builds, written by hand in builds/known_builds.json."""
+"""Known builds: by default those of builds/known_builds.json (top leeks' loadouts, see
+top_builds.py) and builds/unusual_builds.json (written by hand), together."""
 
 import ctypes
 import json
@@ -19,8 +20,26 @@ def _ids(names, known, kind, build):
     return [known[name] for name in names]
 
 
+# Read together when no file is given, those that exist.
+KNOWN_FILES = ("known_builds.json", "unusual_builds.json")
+
+
+def known_files(path=None, data=ROOT):
+    """The files of known builds: path (several separated by commas), or KNOWN_FILES."""
+    if path:
+        return [Path(p) for p in str(path).split(",") if p]
+    return [Path(data) / "builds" / name for name in KNOWN_FILES
+            if (Path(data) / "builds" / name).exists()]
+
+
+def known_entries(path=None, data=ROOT):
+    """The entries of the files of known builds, one file after the other."""
+    return [entry for file in known_files(path, data) for entry in _read(file)["builds"]]
+
+
 def load_known_builds(path=None, data=ROOT):
-    """List of (name, weight, Build). Characteristics in the file include components.
+    """List of (name, weight, Build), from the files of known_files. Characteristics in the
+    files include components.
 
     A component is its name, or {"name": ..., "stats": {stat: points}} when altered: stats
     are what the alteration adds, or removes (negative), as the Leek Wars API gives them.
@@ -28,13 +47,12 @@ def load_known_builds(path=None, data=ROOT):
     are not checked.
     """
     data = Path(data)
-    path = Path(path) if path else data / "builds" / "known_builds.json"
     weapons = {w["name"]: w["item"] for w in _read(data / "weapons.json").values()}
     chips = {c["name"]: c["id"] for c in _read(data / "chips.json").values()}
     components = {c["name"]: c for c in _read(data / "components.json").values()}
     base = [library().leekrl_build_base(i) for i in range(len(STATS))]
     builds, names = [], set()
-    for entry in _read(path)["builds"]:
+    for entry in known_entries(path, data):
         name = entry["name"]
         if name in names:
             raise ValueError(f"build {name!r} appears twice")

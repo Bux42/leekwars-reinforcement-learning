@@ -13,7 +13,7 @@ Each fight gets its own folder in the viewer's output, named by a random 64-hex 
 Useful options:
 
 - `--seed`: the fights to play. `1000033` gives the fights of the `peek_*.html` pages written during training.
-- `--known-probability 1`: every leek plays one of the known builds (`0`: random builds only). 0.02 by default, as in training.
+- `--known-probability 1`: every leek plays one of the known builds (`0`: random builds only). 0.1 by default, as in training.
 - `--builds "ninja_strenght,Astheo solo"`: known builds by name. Two names: the first for agent 1, the second for agent 2. One name: both play it. More than two: each side draws one of them.
 - `--greedy`: the network always takes its likeliest action. By default it samples its actions, as in training, so about a quarter of its decisions are not its favourite one.
 - `--search1 64`, `--search2 64`: agent 1, agent 2, or both, search before each decision (64 simulations here), and play the most visited action. `logs.json` then shows the visits next to the network's own probabilities. About 30 seconds per fight with one agent searching 64, on the GPU.

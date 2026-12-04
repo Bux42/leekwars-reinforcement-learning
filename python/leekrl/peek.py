@@ -304,7 +304,7 @@ def main():
                         help="weight of the network's probabilities in searches")
     parser.add_argument("--greedy", action="store_true",
                         help="the network takes its likeliest action instead of sampling")
-    parser.add_argument("--known-probability", type=float, default=0.02)
+    parser.add_argument("--known-probability", type=float, default=0.1)
     parser.add_argument("--builds", metavar="NAMES",
                         help="known builds, separated by commas: one for both sides, two for "
                              "agent 1 then agent 2, more for each side to draw among them")
