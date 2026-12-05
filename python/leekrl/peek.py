@@ -237,6 +237,8 @@ def action_name(action, names, table):
     kind, item, dx, dy = table[action]
     if kind == 0:
         return "end turn"
+    if kind == 4:
+        return f"equip {names['weapons'][item]} (ends the turn)"
     what = ("move" if kind == 1 else names["weapons"][item] if kind == 2
             else names["chips"][item])
     return f"{what} ({dx:+d}, {dy:+d})"

@@ -543,7 +543,9 @@ int main(int argc, char **argv)
                 ++decisions;
                 for (k = 0; k < n; ++k) {
                     const leekrl_action *action = &actions[k];
-                    int cast = action->kind >= LEEKRL_ACTION_WEAPON, followed_turns;
+                    int cast = action->kind == LEEKRL_ACTION_WEAPON ||
+                               action->kind == LEEKRL_ACTION_CHIP;
+                    int followed_turns;
                     const char *gain;
                     exception exempt;
                     reached r;

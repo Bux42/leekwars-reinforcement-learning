@@ -257,7 +257,8 @@ static int step_cb(void *context, size_t action, float *observation, uint8_t *ma
         LEEKRL_ACTION_OK) return -1;
     ++battle->count;
     if (chosen->kind != LEEKRL_ACTION_END_TURN) leekrl_reward_count_action(&battle->rewards, 0);
-    if (chosen->kind == LEEKRL_ACTION_END_TURN || lw_entity_is_dead(actor) ||
+    if (chosen->kind == LEEKRL_ACTION_END_TURN || chosen->kind == LEEKRL_ACTION_EQUIP ||
+        lw_entity_is_dead(actor) ||
         lw_state_is_finished(battle->state)) {
         if (lw_fight_step_end_turn(battle->fight) || advance(battle)) return -1;
     }

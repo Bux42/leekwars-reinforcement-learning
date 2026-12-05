@@ -77,7 +77,8 @@ registered templates. They get an AI, so they play turns of their own.
 
 `leekrl_action_catalog_create` builds a fixed catalog from **all currently
 registered** weapons and chips: end turn, 840 movement destinations, then weapons
-and chips ordered by item ID, with each item's offsets ordered by dy then dx.
+and chips ordered by item ID, with each item's offsets ordered by dy then dx, then
+equipping each weapon without casting it (1 TP), last so that the other indices stay.
 Register the complete intended item set before creating catalogs. Catalogs
 created from the same definitions have identical indices regardless of
 equipment. Unequipped items are masked. Adding or changing definitions changes
@@ -169,7 +170,8 @@ env.step(actions)  # one legal action per environment
 ```
 
 By default the world is turned to face the enemy, casts that are useless or can only harm
-their team are not legal, nor are moves right after a move: see `adr/observation.md`.
+their team are not legal, nor are moves right after a move, and equipping a weapon ends the
+turn: see `adr/observation.md`.
 
 Rewards belong to the previous decision of the team that decides now: see `vec.h`.
 The package looks for the C library under `build*/`, or at `LEEKRL_LIBRARY`. Known

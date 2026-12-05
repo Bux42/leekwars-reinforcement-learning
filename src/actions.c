@@ -49,6 +49,7 @@ struct leekrl_action_catalog {
     leekrl_action *actions;
     size_t item_count;
     catalog_item *items; /* sorted by compare_items */
+    size_t equip;        /* first equip action: one per weapon item, in their order */
     /* Action moving by (dx, dy), as move[dy + MAX][dx + MAX]. 0 for none. */
     size_t move[2 * LEEKRL_MAX_MOVE_DISTANCE + 1][2 * LEEKRL_MAX_MOVE_DISTANCE + 1];
 };
@@ -130,7 +131,7 @@ leekrl_action_status leekrl_action_catalog_create_without(const int *excluded,
     leekrl_action_catalog *catalog = NULL;
     leekrl_action_status status = LEEKRL_ACTION_OK;
     int nw, nc, i;
-    size_t n, count = 1 + LEEKRL_MOVE_ACTION_COUNT, offset;
+    size_t n, count = 1 + LEEKRL_MOVE_ACTION_COUNT, offset, n_weapons = 0;
     int dx, dy;
     if (!out) return LEEKRL_ACTION_INVALID_ARGUMENT;
     *out = NULL;
@@ -171,7 +172,10 @@ leekrl_action_status leekrl_action_catalog_create_without(const int *excluded,
         if (status != LEEKRL_ACTION_OK) goto done;
         if (slots > SIZE_MAX - count) { status = LEEKRL_ACTION_OUT_OF_MEMORY; goto done; }
         count += slots;
+        n_weapons += items[offset].kind == LEEKRL_ACTION_WEAPON;
     }
+    if (n_weapons > SIZE_MAX - count) { status = LEEKRL_ACTION_OUT_OF_MEMORY; goto done; }
+    count += n_weapons;
     if (count > SIZE_MAX / sizeof(leekrl_action)) {
         status = LEEKRL_ACTION_OUT_OF_MEMORY;
         goto done;
@@ -204,6 +208,10 @@ leekrl_action_status leekrl_action_catalog_create_without(const int *excluded,
         items[offset].count = slots;
         count += slots;
     }
+    /* Weapons come first among the sorted items. */
+    catalog->equip = count;
+    for (offset = 0; offset < n_weapons; ++offset)
+        catalog->actions[count++] = (leekrl_action){LEEKRL_ACTION_EQUIP, items[offset].id, 0, 0};
     for (offset = 1; offset <= LEEKRL_MOVE_ACTION_COUNT; ++offset) {
         const leekrl_action *move = &catalog->actions[offset];
         catalog->move[move->dy + LEEKRL_MAX_MOVE_DISTANCE]
@@ -290,6 +298,8 @@ static int valid_descriptor(const leekrl_action *action)
     case LEEKRL_ACTION_WEAPON:
     case LEEKRL_ACTION_CHIP:
         return 1;
+    case LEEKRL_ACTION_EQUIP:
+        return !action->dx && !action->dy;
     case LEEKRL_ACTION_MOVE: {
         int64_t dx = action->dx, dy = action->dy;
         int64_t distance = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
@@ -404,6 +414,20 @@ static leekrl_action_status check_item(LwState *state, LwEntity *actor,
 
 /* sight may be NULL. Otherwise it must belong to this map state and cell, and the
  * target come from the catalog: its range and direction are then known to be right. */
+/* The weapon an equip action takes in hand, or NULL if it cannot. */
+static LwWeapon *equippable(LwEntity *actor, int item_id)
+{
+    int i;
+    if (lw_entity_get_tp(actor) < 1 || lw_entity_has_state(actor, LW_ENTITY_STATE_AMPUTATED))
+        return NULL;
+    for (i = 0; i < lw_entity_get_weapons_count(actor); ++i) {
+        LwWeapon *weapon = lw_entity_get_weapon_at(actor, i);
+        if (weapon && lw_weapon_get_id(weapon) == item_id)
+            return weapon == lw_entity_get_weapon(actor) ? NULL : weapon;
+    }
+    return NULL;
+}
+
 static int can_reach(LwMap *map, LwCell *from, LwCell *target, const LwAttack *attack,
                      sight_cache *sight)
 {
@@ -468,6 +492,10 @@ static leekrl_action_status resolve(LwFight *fight, LwEntity *actor,
     resolved->weapon = NULL;
     resolved->chip = NULL;
     if (action->kind == LEEKRL_ACTION_END_TURN) return LEEKRL_ACTION_OK;
+    if (action->kind == LEEKRL_ACTION_EQUIP) {
+        resolved->weapon = equippable(actor, action->item_id);
+        return resolved->weapon ? LEEKRL_ACTION_OK : LEEKRL_ACTION_ILLEGAL;
+    }
 
     state = lw_fight_get_state(fight);
     map = lw_state_get_map(state);
@@ -853,6 +881,11 @@ size_t leekrl_action_catalog_find(const leekrl_action_catalog *catalog,
     switch (action->kind) {
     case LEEKRL_ACTION_END_TURN:
         return 0;
+    case LEEKRL_ACTION_EQUIP:
+        item = find_item(catalog, LEEKRL_ACTION_WEAPON, action->item_id);
+        if (item && !action->dx && !action->dy)
+            found = catalog->equip + (size_t)(item - catalog->items);
+        break;
     case LEEKRL_ACTION_MOVE:
         if (abs(action->dx) <= LEEKRL_MAX_MOVE_DISTANCE &&
             abs(action->dy) <= LEEKRL_MAX_MOVE_DISTANCE)
@@ -978,6 +1011,11 @@ static leekrl_action_status catalog_mask(const leekrl_action_catalog *catalog,
         status = mask_item(catalog, state, actor, LEEKRL_ACTION_WEAPON,
                            lw_weapon_get_id(weapon), &sight, trim, &now, mask);
         if (status != LEEKRL_ACTION_OK) return status;
+        if (equippable(actor, lw_weapon_get_id(weapon))) {
+            const catalog_item *item = find_item(catalog, LEEKRL_ACTION_WEAPON,
+                                                 lw_weapon_get_id(weapon));
+            if (item) mask[catalog->equip + (size_t)(item - catalog->items)] = 1;
+        }
     }
     for (i = 0; i < lw_entity_get_chips_count(actor); ++i) {
         LwChip *chip = lw_entity_get_chip_at(actor, i);
@@ -1046,6 +1084,9 @@ leekrl_action_status leekrl_action_execute(LwFight *fight, LwEntity *actor,
             !lw_state_set_weapon(state, actor, resolved.weapon))
             return LEEKRL_ACTION_ENGINE_ERROR;
         result = lw_state_use_weapon(state, actor, resolved.target);
+        break;
+    case LEEKRL_ACTION_EQUIP:
+        result = lw_state_set_weapon(state, actor, resolved.weapon);
         break;
     case LEEKRL_ACTION_CHIP:
         if (lw_attack_get_effect_parameters_by_type(lw_chip_get_attack(resolved.chip),

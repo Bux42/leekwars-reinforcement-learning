@@ -261,7 +261,7 @@ class LearnerTests(unittest.TestCase):
         for n in range(0, len(scores), 7):
             row, action = int(legal.rows[n]), int(legal.actions[n])
             kind, item, dx, dy = table[action]
-            tool = kind if kind < 2 else 2 + item + (37 if kind == 3 else 0)
+            tool = kind if kind < 2 else 2 + item + {2: 0, 3: 37, 4: 37 + 105}[kind]
             cell = int(map_index(torch.tensor(dx), torch.tensor(dy)))
             target = (head.category.weight[int(cells[row, cell])] + head.place.weight[cell]
                       + head.geometry(head.places)[cell])
@@ -277,11 +277,40 @@ class LearnerTests(unittest.TestCase):
             torch.testing.assert_close(scores[n], expected, atol=1e-4, rtol=1e-4)
         self.assertTrue(seen)
 
+    def test_older_networks(self):
+        """A network made before the equip actions gives them nothing, and the other actions
+        what it would give them without."""
+        with VecEnv(8, threads=2, seed=3) as env:
+            env.reset()
+            seen = inputs(env, "cpu")
+            old = env.actions - 37
+            legal = seen.legal
+            unknown = legal.actions >= old
+            self.assertTrue(unknown.any())
+            keep = ~unknown
+            fewer = changed(seen, legal=Legal(legal.actions[keep],
+                                              torch.bincount(legal.rows[keep], minlength=8)))
+            for settings in ({"head": "flat"}, {"head": "target", "map": "grid",
+                                                "entities": "set", "items": "described"}):
+                torch.manual_seed(0)
+                model = Policy(old, env.float_count, 16, 16, **settings)
+                self.assertTrue(model.partial)
+                distribution, value = model(seen)
+                self.assertTrue((distribution.probs[unknown] == 0).all())
+                alone, alone_value = model(fewer)
+                torch.testing.assert_close(distribution.probs[keep], alone.probs)
+                torch.testing.assert_close(value, alone_value)
+            self.assertFalse(Policy(env.actions, env.float_count, 16, 16).partial)
+
     def test_action_table(self):
         table = action_table()
-        self.assertEqual(table.shape, (10566, 4))
+        self.assertEqual(table.shape, (10566 + 37, 4))
         self.assertEqual(table[0].tolist(), [0, -1, 0, 0])
         self.assertTrue((table[1:841, 0] == 1).all() and (table[841:, 0] >= 2).all())
+        # Equipping each weapon, last, in the weapons' order.
+        self.assertEqual(table[-37:, 0].tolist(), [4] * 37)
+        self.assertEqual(table[-37:, 1].tolist(), list(range(37)))
+        self.assertTrue((table[-37:, 2:] == 0).all())
         self.assertEqual(table[table[:, 0] == 2, 1].max(), 36)
         self.assertEqual(table[table[:, 0] == 3, 1].max(), 104)
         index = map_index(torch.from_numpy(table[:, 2]), torch.from_numpy(table[:, 3]))

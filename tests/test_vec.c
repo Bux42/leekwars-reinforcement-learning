@@ -34,7 +34,7 @@ static void open_session(session *s, int envs, int threads, uint64_t seed)
     char error[256];
     memset(&s->b, 0, sizeof(s->b));
     CHECK(leekrl_vec_sizes(&s->count, &s->floats));
-    CHECK(s->floats == 2705 && s->count == 10566);
+    CHECK(s->floats == 2705 && s->count == 10566 + 37);
     s->n = (size_t)envs;
     s->options.envs = envs;
     s->options.threads = threads;
@@ -293,7 +293,7 @@ static void test_facing(void)
             const float *f = a.b.floats + i * a.floats, *g = b.b.floats + i * b.floats;
             const int16_t *list = legal_of(&a, i), *turned = legal_of(&b, i);
             int symmetry = b.b.symmetry[i], n = a.b.legal_counts[i], enemy = 0, e, j;
-            uint8_t seen[10566] = {0};
+            uint8_t seen[10566 + 37] = {0};
             leekrl_action action;
             ++met[symmetry];
             CHECK(a.b.symmetry[i] == 0 && symmetry < LEEKRL_SYMMETRIES);

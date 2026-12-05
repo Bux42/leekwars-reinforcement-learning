@@ -482,6 +482,13 @@ static int is_legal(const environment *env, int32_t action)
     return low < env->n_list && env->list[low] == action;
 }
 
+/* Equipping a weapon is only worth it as the last action of a turn: anything else would
+ * do as well before it, a weapon cast would equip by itself. It ends the turn. */
+static int ends_turn(const leekrl_action *action)
+{
+    return action->kind == LEEKRL_ACTION_END_TURN || action->kind == LEEKRL_ACTION_EQUIP;
+}
+
 static void step_task(void *context, int index)
 {
     leekrl_vec *vec = context;
@@ -513,13 +520,11 @@ static void step_task(void *context, int index)
              lw_state_get_fatal_error_message(&env->state));
         return;
     }
-    if (action->kind == LEEKRL_ACTION_END_TURN) {
-        if (lw_fight_step_end_turn(&env->fight)) {
-            fail(env, "cannot end the turn", lw_state_get_fatal_error_message(&env->state));
-            return;
-        }
-    } else {
+    if (action->kind != LEEKRL_ACTION_END_TURN)
         leekrl_reward_count_action(&env->rewards, lw_entity_get_team(actor));
+    if (ends_turn(action) && lw_fight_step_end_turn(&env->fight)) {
+        fail(env, "cannot end the turn", lw_state_get_fatal_error_message(&env->state));
+        return;
     }
     advance(env);
 }
@@ -697,7 +702,7 @@ static void branch_task(void *context, int index)
             lw_state_dispose(&box->state);
             return;
         }
-        if (action->kind == LEEKRL_ACTION_END_TURN && lw_fight_step_end_turn(&box->fight)) {
+        if (ends_turn(action) && lw_fight_step_end_turn(&box->fight)) {
             branch_fail(call, index, "cannot end the turn", NULL);
             lw_state_dispose(&box->state);
             return;
@@ -957,7 +962,7 @@ int leekrl_vec_action_table(int32_t *table)
     for (i = 0; i < n; ++i) {
         const leekrl_action *a = &actions[i];
         table[4 * i] = a->kind;
-        table[4 * i + 1] = a->kind == LEEKRL_ACTION_WEAPON
+        table[4 * i + 1] = a->kind == LEEKRL_ACTION_WEAPON || a->kind == LEEKRL_ACTION_EQUIP
             ? leekrl_observer_weapon_index(observer, a->item_id)
             : a->kind == LEEKRL_ACTION_CHIP ? leekrl_observer_chip_index(observer, a->item_id) : -1;
         table[4 * i + 2] = a->dx;

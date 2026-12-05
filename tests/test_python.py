@@ -43,7 +43,7 @@ class PythonTests(unittest.TestCase):
             self.assertIsNone(env.map)
         with VecEnv(4, threads=2, dense_map=True) as env:
             env.reset()
-            self.assertEqual((env.actions, env.float_count), (10566, 2705))
+            self.assertEqual((env.actions, env.float_count), (10566 + 37, 2705))
             self.assertEqual(env.map.shape, (4, 2381))
             self.assertEqual(len(env.legal_actions), env.legal_counts.sum())
             # Both forms of the map agree.
@@ -61,7 +61,7 @@ class PythonTests(unittest.TestCase):
             self.assertTrue((env.map[:, 1190] == 3).all())
             self.assertTrue(env.legal()[:, 0].all())
             self.assertTrue(env.first.all() and not env.done.any())
-            self.assertEqual(env.legal().shape, (4, 10566))
+            self.assertEqual(env.legal().shape, (4, 10566 + 37))
             self.assertEqual(len(env.data_hash), 64)
             # Ending every turn leads to draws after 64 turns.
             for _ in range(200):
@@ -115,6 +115,25 @@ class PythonTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             page = show_builds.write(Path(folder) / "page.html", show_builds.prepare(20))
             self.assertNotIn("/*DATA*/null", page.read_text("utf8"))
+
+    def test_equip(self):
+        """Taking a weapon in hand without casting it ends the turn: one switch at most."""
+        from leekrl.peek import decode, item_names
+        from leekrl.vec import action_table
+        table, names = action_table(), item_names()
+        equip = np.flatnonzero(table[:, 0] == 4)
+        with VecEnv(32, seed=4, known_probability=0) as env:
+            env.reset()
+            legal = env.legal()
+            # Four weapons, none in hand yet, and TP.
+            self.assertTrue((legal[:, equip].sum(1) == 4).all())
+            before = env.team.copy()
+            chosen = np.array([equip[legal[i, equip]][i % 4] for i in range(32)])
+            env.step(chosen)
+            self.assertTrue((env.team != before).all())
+            for i in range(32):
+                enemy = decode(env.floats[i], names)["leeks"][1]
+                self.assertEqual(enemy["holds"], names["weapons"][table[chosen[i], 1]])
 
     def test_trims(self):
         """Each level leaves out more casts, and nothing else changes."""

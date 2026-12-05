@@ -468,6 +468,59 @@ static void test_live_fight(void)
     free(scenario);
 }
 
+/* Taking a weapon in hand without casting it: 1 TP, once, and only for a weapon that is
+ * not already in hand. */
+static void test_equip(void)
+{
+    fixture *f = make_fixture();
+    leekrl_action equip = {LEEKRL_ACTION_EQUIP, 101, 0, 0};
+    leekrl_action other = {LEEKRL_ACTION_EQUIP, 999, 0, 0};
+    leekrl_action moved = {LEEKRL_ACTION_EQUIP, 101, 1, 0};
+    leekrl_action fire = {LEEKRL_ACTION_WEAPON, 101, 1, 0};
+    leekrl_action_catalog *catalog = NULL;
+    uint8_t mask, *full;
+    size_t slot;
+    int result;
+    CHECK(!lw_entity_get_weapon(&f->actor));
+    CHECK(mask_one(f, equip) && !mask_one(f, other));
+    CHECK(leekrl_action_mask(&f->fight, &f->actor, &moved, 1, &mask) ==
+          LEEKRL_ACTION_INVALID_ARGUMENT);
+    /* The catalog's mask agrees. */
+    CHECK(lw_weapons_add_weapon(&f->weapon) && lw_chips_add_chip(&f->chip) &&
+          lw_chips_add_chip(&f->teleport));
+    CHECK(leekrl_action_catalog_create(&catalog) == LEEKRL_ACTION_OK);
+    slot = leekrl_action_catalog_find(catalog, &equip);
+    CHECK(slot < leekrl_action_catalog_count(catalog));
+    full = malloc(leekrl_action_catalog_count(catalog));
+    CHECK(full);
+    CHECK(leekrl_action_catalog_mask(catalog, &f->fight, &f->actor, full) == LEEKRL_ACTION_OK);
+    CHECK(full[slot]);
+    lw_entity_set_tp(&f->actor, 0);
+    CHECK(!mask_one(f, equip));
+    CHECK(leekrl_action_catalog_mask(catalog, &f->fight, &f->actor, full) == LEEKRL_ACTION_OK);
+    CHECK(!full[slot]);
+    lw_entity_set_tp(&f->actor, 1);
+    CHECK(mask_one(f, equip));
+    lw_entity_set_tp(&f->actor, 10);
+    CHECK(leekrl_action_execute(&f->fight, &f->actor, &equip, &result) == LEEKRL_ACTION_OK);
+    CHECK(result > 0 && lw_entity_get_weapon(&f->actor) == &f->weapon);
+    CHECK(lw_entity_get_tp(&f->actor) == 9);
+    /* Already in hand. */
+    CHECK(!mask_one(f, equip));
+    CHECK(leekrl_action_catalog_mask(catalog, &f->fight, &f->actor, full) == LEEKRL_ACTION_OK);
+    CHECK(!full[slot]);
+    CHECK(leekrl_action_execute(&f->fight, &f->actor, &equip, &result) ==
+          LEEKRL_ACTION_ILLEGAL);
+    /* Firing it now costs no switch. */
+    CHECK(leekrl_action_execute(&f->fight, &f->actor, &fire, &result) == LEEKRL_ACTION_OK);
+    CHECK(lw_entity_get_tp(&f->actor) == 7);
+    free(full);
+    leekrl_action_catalog_destroy(catalog);
+    lw_weapons_clear();
+    lw_chips_clear();
+    free_fixture(f);
+}
+
 static void test_catalog(void)
 {
     LwEffectParameters effect;
@@ -489,7 +542,7 @@ static void test_catalog(void)
     CHECK(leekrl_action_catalog_create(&first) == LEEKRL_ACTION_OK);
     actions = leekrl_action_catalog_actions(first);
     n = leekrl_action_catalog_count(first);
-    CHECK(n == 1 + LEEKRL_MOVE_ACTION_COUNT + 4 + 24 + 1);
+    CHECK(n == 1 + LEEKRL_MOVE_ACTION_COUNT + 4 + 24 + 1 + 2);
     CHECK(actions[0].kind == LEEKRL_ACTION_END_TURN);
     for (i = 1; i <= LEEKRL_MOVE_ACTION_COUNT; ++i) {
         int d = abs(actions[i].dx) + abs(actions[i].dy);
@@ -500,10 +553,20 @@ static void test_catalog(void)
     }
     for (; i < 1 + LEEKRL_MOVE_ACTION_COUNT + 4; ++i)
         CHECK(actions[i].kind == LEEKRL_ACTION_WEAPON && actions[i].item_id == 108);
-    for (; i < n - 1; ++i)
+    for (; i < n - 3; ++i)
         CHECK(actions[i].kind == LEEKRL_ACTION_WEAPON && actions[i].item_id == 109);
     CHECK(actions[i].kind == LEEKRL_ACTION_CHIP && actions[i].item_id == 85 &&
           actions[i].dx == 0 && actions[i].dy == 0);
+    /* Equipping each weapon comes last, by id. */
+    CHECK(actions[n - 2].kind == LEEKRL_ACTION_EQUIP && actions[n - 2].item_id == 108 &&
+          !actions[n - 2].dx && !actions[n - 2].dy);
+    CHECK(actions[n - 1].kind == LEEKRL_ACTION_EQUIP && actions[n - 1].item_id == 109);
+    for (i = 0; i < n; ++i) CHECK(leekrl_action_catalog_find(first, &actions[i]) == i);
+    {
+        leekrl_action wrong = {LEEKRL_ACTION_EQUIP, 109, 1, 0}, unknown = {LEEKRL_ACTION_EQUIP, 85, 0, 0};
+        CHECK(leekrl_action_catalog_find(first, &wrong) == n);
+        CHECK(leekrl_action_catalog_find(first, &unknown) == n);
+    }
     lw_weapons_clear();
     lw_chips_clear();
     CHECK(lw_chips_add_chip(&chip));
@@ -531,6 +594,7 @@ int main(void)
     test_chip_limits();
     test_summon();
     test_live_fight();
+    test_equip();
     test_catalog();
     return 0;
 }

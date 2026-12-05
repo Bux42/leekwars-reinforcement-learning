@@ -7,6 +7,8 @@ The map has a fixed shape: the cells outside it only depend on where the acting 
 stands. The network gets that position, and only the cells that hold something.
 """
 
+import copy
+
 import torch
 from torch import nn
 
@@ -52,6 +54,17 @@ def gather(values, offsets, counts, picked, sizes):
     starts = chosen.cumsum(0) - chosen
     where = torch.arange(total, device=values.device) + (offsets[picked] - starts)[rows]
     return values[where], rows
+
+
+def action_tools(kind, item):
+    """What each action uses: 0 ends the turn, 1 moves, then the weapons, the chips, and
+    equipping each weapon. Weapons and chips are counted over all actions."""
+    table = torch.from_numpy(action_table()).long()
+    weapons = int(table[table[:, 0] == 2, 1].max()) + 1
+    chips = int(table[table[:, 0] == 3, 1].max()) + 1
+    return torch.where(kind == 2, 2 + item, torch.where(
+        kind == 3, 2 + weapons + item, torch.where(kind == 4, 2 + weapons + chips + item,
+                                                   kind)))
 
 
 class Legal:
@@ -176,14 +189,11 @@ class PairHead(nn.Module):
     item, and what is learned about an item serves every cell.
     """
 
-    def __init__(self, hidden, size=32):
+    def __init__(self, hidden, actions, size=32):
         super().__init__()
-        table = torch.from_numpy(action_table()).long()
+        table = torch.from_numpy(action_table()[:actions]).long()
         kind, item, dx, dy = table.unbind(1)
-        weapons = int(item[kind == 2].max()) + 1
-        # 0 ends the turn, 1 moves, then weapons, then chips.
-        tool = torch.where(kind == 2, 2 + item, torch.where(kind == 3, 2 + weapons + item,
-                                                            kind))
+        tool = action_tools(kind, item)
         self.register_buffer("tool", tool, persistent=False)
         self.register_buffer("cell", map_index(dx, dy), persistent=False)
         x, y = relative_cells()
@@ -354,14 +364,11 @@ class TargetHead(nn.Module):
     what is particular to each one.
     """
 
-    def __init__(self, hidden, size=64, width=128, grid_channels=0, item_size=0):
+    def __init__(self, hidden, actions, size=64, width=128, grid_channels=0, item_size=0):
         super().__init__()
-        table = torch.from_numpy(action_table()).long()
+        table = torch.from_numpy(action_table()[:actions]).long()
         kind, item, dx, dy = table.unbind(1)
-        weapons = int(item[kind == 2].max()) + 1
-        # 0 ends the turn, 1 moves, then weapons, then chips.
-        tool = torch.where(kind == 2, 2 + item, torch.where(kind == 3, 2 + weapons + item,
-                                                            kind))
+        tool = action_tools(kind, item)
         self.register_buffer("tool", tool, persistent=False)
         self.register_buffer("cell", map_index(dx, dy), persistent=False)
         self.situation = nn.Linear(hidden, size)
@@ -474,13 +481,16 @@ class Policy(nn.Module):
         if head == "flat":
             self.policy = FlatHead(hidden, actions)
         elif head == "pair":
-            self.policy = PairHead(hidden)
+            self.policy = PairHead(hidden, actions)
         elif head == "target":
-            self.policy = TargetHead(hidden, grid_channels=self.grid.channels if self.grid else 0,
+            self.policy = TargetHead(hidden, actions,
+                                     grid_channels=self.grid.channels if self.grid else 0,
                                      item_size=self.items.size if self.items else 0)
         else:
             raise ValueError(f"unknown head {head!r}")
         self.value = nn.Linear(hidden, 1)
+        # A network made before some actions existed (they come last) never takes them.
+        self.partial = actions < len(action_table())
         nn.init.normal_(self.map.weight, std=0.1)
         nn.init.normal_(self.position.weight, std=0.1)
         if sight:
@@ -507,7 +517,10 @@ class Policy(nn.Module):
             rest = torch.cat([floats[:, :ENTITY_START], floats[:, end:]], 1)
             parts = [where, self.floats(rest), encoded.sum(1), encoded[:, 0]]
         if self.mask is not None:
-            parts.append(self.mask(inputs.legal.actions, inputs.legal.offsets))
+            unknown = getattr(inputs, "unknown", None)
+            parts.append(self.mask(inputs.legal.actions, inputs.legal.offsets,
+                                   per_sample_weights=None if unknown is None else
+                                   (~unknown).to(self.mask.weight.dtype)))
         grid = tables = None
         if self.grid is not None:
             summary, seen = self.grid(inputs)
@@ -538,8 +551,10 @@ class Policy(nn.Module):
                                self.holding(items)[:weapons]])
         tools = None
         if described is not None:
+            # End of turn and moves, weapons and chips, equipping each weapon.
             projected = described(items)
-            tools = torch.cat([projected.new_zeros(2, projected.shape[1]), projected])
+            tools = torch.cat([projected.new_zeros(2, projected.shape[1]), projected,
+                               projected[:weapons]])[:self.policy.tools.num_embeddings]
         tables = (equipment, tools)
         if not grad:
             self._tables_key, self._tables = key, tables
@@ -555,9 +570,19 @@ class Policy(nn.Module):
 
     def forward(self, inputs):
         """Returns distribution and value."""
+        legal, unknown = inputs.legal, None
+        if self.partial:
+            # Actions this network does not know: as if they were not legal.
+            unknown = legal.actions >= self.settings["actions"]
+            inputs = copy.copy(inputs)
+            inputs.legal = copy.copy(legal)
+            inputs.legal.actions = legal.actions.masked_fill(unknown, 0)
+            inputs.unknown = unknown
         hidden, (grid, tables) = self._trunk(inputs)
         if isinstance(self.policy, TargetHead):
             logits = self.policy(hidden, inputs, grid, tables[1] if tables else None)
         else:
             logits = self.policy(hidden, inputs)
-        return Distribution(logits, inputs.legal), self.value(hidden).squeeze(1)
+        if unknown is not None:
+            logits = logits.masked_fill(unknown, -1e9)
+        return Distribution(logits, legal), self.value(hidden).squeeze(1)

@@ -413,3 +413,21 @@ updates 1,000 to 1,500, about 1,000 updates ahead), even at 5,000, then flat fro
 updates moved the policy more (approx_kl 0.012 against 0.010). In training, update 7,500
 beat update 5,000 (50% of wins against 44%) while staying level against fixed opponents:
 it improved against itself only.
+
+## Equipping a weapon ends the turn
+
+Date: 2026-12-05. Status: accepted.
+
+In the game, taking a weapon in hand costs 1 TP, whenever it is done. Casting a weapon that
+is not in hand takes it first, so actions only did it then. Equipping at the end of a turn
+with TP left saves that TP on the next one: with `grid-1` (update 12,000, 2,000 fights),
+15% of turns started by paying 1 TP for a switch after a turn that had ended with TP left.
+That TP then reached the cost of one of the leek's items in at most 8% of turns.
+
+An action per weapon equips it, for 1 TP, when the leek has TP and the weapon is not in
+hand. They come last in the catalog, so the other actions keep their indices. Equipping
+ends the turn: anything after it could be done before it, and a cast would equip by itself,
+so it only matters last. So a turn has at most one such switch.
+
+Networks made before keep working: they give these actions no probability, and leave them
+out of the legal actions they receive.

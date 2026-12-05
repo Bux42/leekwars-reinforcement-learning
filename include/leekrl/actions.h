@@ -23,7 +23,8 @@ typedef enum {
     LEEKRL_ACTION_END_TURN,
     LEEKRL_ACTION_MOVE,
     LEEKRL_ACTION_WEAPON,
-    LEEKRL_ACTION_CHIP
+    LEEKRL_ACTION_CHIP,
+    LEEKRL_ACTION_EQUIP
 } leekrl_action_kind;
 
 /*
@@ -31,6 +32,9 @@ typedef enum {
  * dx/dy identify a destination at Manhattan distance 1..20. For weapons and chips,
  * item_id selects an equipped item and dx/dy is relative to the acting
  * entity's current cell in generator coordinates. End-turn ignores all fields.
+ * Equip takes an equipped weapon in hand, for 1 TP, without casting it: item_id
+ * selects the weapon, dx and dy are 0. It is legal with at least 1 TP, a weapon
+ * that is not already in hand, and not amputated.
  *
  * IDs, not inventory positions, identify items so random builds do not change
  * a slot's meaning. An unequipped item or target outside the map is masked.
@@ -57,7 +61,8 @@ typedef struct leekrl_action_catalog leekrl_action_catalog;
 /*
  * Snapshot all currently registered weapons and chips into a stable layout:
  * end turn, 840 movement destinations, then weapons and chips sorted by ID
- * with their cast offsets in dy-then-dx order. Register the complete intended item
+ * with their cast offsets in dy-then-dx order, then equipping each weapon, by
+ * ID: last, so that they leave the other indices as they were. Register the complete intended item
  * set, summon templates included, before creating the catalog; the generator
  * does not load it itself. Chips owned only by awakening plants are left out:
  * plants are scripted (see plant_ai.h).
