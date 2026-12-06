@@ -429,5 +429,13 @@ hand. They come last in the catalog, so the other actions keep their indices. Eq
 ends the turn: anything after it could be done before it, and a cast would equip by itself,
 so it only matters last. So a turn has at most one such switch.
 
+Amended the same day: it is only legal when no cast is. Ending the turn, it could give up
+casts: trained 10,000 updates (`equip-1`), the network equipped in 38% of turns, 44% of
+the time with a cast still legal, and 37% of its turns ended with a cast left undone,
+against 29% for the same run without the action (`semi-1`, update 3,000 both). It chose
+the weapon at random: the next turn's first shot was with it 34% of the time, against 47%
+for the weapon kept in hand by a plain end of turn. Equipping now only spends TP that
+nothing else could; the leek can still end its turn instead.
+
 Networks made before keep working: they give these actions no probability, and leave them
 out of the legal actions they receive.

@@ -83,6 +83,7 @@ struct leekrl_vec {
     leekrl_threads *threads;
     environment **envs;
     size_t actions;
+    size_t equip;               /* first equip action: they are last */
     size_t floats;
     /* Index of each action once turned, and the other way round, by symmetry. */
     int16_t *turned[LEEKRL_SYMMETRIES];
@@ -278,6 +279,15 @@ static int finish_fight(environment *env)
 
 /* ---- Decisions -------------------------------------------------------- */
 
+/* Equipping ends the turn: it only spends TP that no cast could, so it is not legal
+ * while one is. */
+static void equip_when_nothing_else(const leekrl_vec *vec, uint8_t *legal)
+{
+    size_t casts = 1 + LEEKRL_MOVE_ACTION_COUNT;
+    if (vec->equip > casts && memchr(legal + casts, 1, vec->equip - casts))
+        memset(legal + vec->equip, 0, vec->actions - vec->equip);
+}
+
 static int only_end_turn(const uint8_t *legal, size_t count)
 {
     return !memchr(legal + 1, 1, count - 1);
@@ -437,6 +447,7 @@ static int advance(environment *env)
                 if (vec->options.sight) find_sight(env, actor, legal);
                 if (env->moved == actor)
                     memset(legal + 1, 0, LEEKRL_MOVE_ACTION_COUNT);
+                equip_when_nothing_else(vec, legal);
                 if (!vec->options.skip_forced || !only_end_turn(legal, vec->actions))
                     return write_decision(env, actor, legal);
             }
@@ -576,6 +587,7 @@ static int branch_advance(leekrl_vec *vec, sandbox *box, uint8_t *legal, LwEntit
                 box->n_seen = vec->options.sight
                     ? sight_in(vec, &box->state, actor, legal, box->seen_dx, box->seen_dy) : 0;
                 if (box->moved == actor) memset(legal + 1, 0, LEEKRL_MOVE_ACTION_COUNT);
+                equip_when_nothing_else(vec, legal);
                 if (!vec->options.skip_forced || !only_end_turn(legal, vec->actions)) {
                     *actor_out = actor;
                     return 1;
@@ -1108,6 +1120,9 @@ leekrl_vec *leekrl_vec_create(const leekrl_vec_options *options,
         return NULL;
     }
     vec->actions = leekrl_action_catalog_count(vec->catalog);
+    for (vec->equip = vec->actions; vec->equip > 0 &&
+         leekrl_action_catalog_actions(vec->catalog)[vec->equip - 1].kind == LEEKRL_ACTION_EQUIP;)
+        --vec->equip;
     vec->floats = leekrl_observer_float_count(vec->observer);
     if (!turn_actions(vec, error, error_size)) return NULL;
     vec->envs = calloc((size_t)options->envs, sizeof(*vec->envs));

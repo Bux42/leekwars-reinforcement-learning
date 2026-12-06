@@ -282,8 +282,12 @@ class LearnerTests(unittest.TestCase):
         what it would give them without."""
         with VecEnv(8, threads=2, seed=3) as env:
             env.reset()
-            seen = inputs(env, "cpu")
             old = env.actions - 37
+            generator = torch.Generator().manual_seed(1)
+            # Until a leek can equip: it has no legal cast left.
+            while not (env.legal_actions >= old).any():
+                env.step(random_actions(env, np.arange(8), generator))
+            seen = inputs(env, "cpu")
             legal = seen.legal
             unknown = legal.actions >= old
             self.assertTrue(unknown.any())

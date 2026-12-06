@@ -117,27 +117,41 @@ class PythonTests(unittest.TestCase):
             self.assertNotIn("/*DATA*/null", page.read_text("utf8"))
 
     def test_equip(self):
-        """Taking a weapon in hand without casting it ends the turn: one switch at most."""
+        """Taking a weapon in hand without casting it: only when no cast is legal, and it
+        ends the turn, so one switch at most."""
         from leekrl.peek import decode, item_names
         from leekrl.vec import action_table
         table, names = action_table(), item_names()
         equip = np.flatnonzero(table[:, 0] == 4)
+        casts = (table[:, 0] == 2) | (table[:, 0] == 3)
+        random = np.random.default_rng(5)
+        checked = 0
         with VecEnv(32, seed=4, known_probability=0) as env:
             env.reset()
-            legal = env.legal()
-            # Four weapons, none in hand yet, and TP.
-            self.assertTrue((legal[:, equip].sum(1) == 4).all())
-            before = env.team.copy()
-            chosen = np.array([equip[legal[i, equip]][i % 4] for i in range(32)])
-            env.step(chosen)
-            self.assertTrue((env.team != before).all())
-            for i in range(32):
-                enemy = decode(env.floats[i], names)["leeks"][1]
-                self.assertEqual(enemy["holds"], names["weapons"][table[chosen[i], 1]])
+            for _ in range(400):
+                legal = env.legal()
+                can_cast = (legal & casts).any(1)
+                self.assertFalse((legal[:, equip].any(1) & can_cast).any())
+                actions = np.array([random.choice(np.flatnonzero(row)) for row in legal])
+                ready = np.flatnonzero(legal[:, equip].any(1))
+                for i in ready:
+                    actions[i] = random.choice(equip[legal[i, equip]])
+                before = env.team.copy()
+                env.step(actions)
+                for i in ready:
+                    if env.done[i] or env.team[i] == before[i]:
+                        continue                # over, or one of its summons plays
+                    enemy = decode(env.floats[i], names)["leeks"][1]
+                    self.assertEqual(enemy["holds"], names["weapons"][table[actions[i], 1]])
+                    checked += 1
+        self.assertGreater(checked, 50)
 
     def test_trims(self):
-        """Each level leaves out more casts, and nothing else changes."""
+        """Each level leaves out more casts, and nothing else changes, but equipping: it is
+        legal when no cast is."""
+        from leekrl.vec import action_table
         random = np.random.default_rng(3)
+        equip = action_table()[:, 0] == 4
         envs = [VecEnv(16, seed=8, skip_forced=False, trim=trim) for trim in TRIMS]
         fewer = [0, 0]
         for env in envs:
@@ -145,10 +159,10 @@ class PythonTests(unittest.TestCase):
         for _ in range(300):
             masks = [env.legal() for env in envs]
             for k, (more, less) in enumerate(zip(masks, masks[1:])):
-                self.assertFalse((less & ~more).any())
+                self.assertFalse((less & ~more)[:, ~equip].any())
                 np.testing.assert_array_equal(less[:, :841], more[:, :841])
                 fewer[k] += int((more & ~less).sum())
-            actions = [random.choice(np.flatnonzero(row)) for row in masks[-1]]
+            actions = [random.choice(np.flatnonzero(row & ~equip)) for row in masks[-1]]
             for env in envs:
                 env.step(actions)
                 np.testing.assert_array_equal(env.floats, envs[0].floats)

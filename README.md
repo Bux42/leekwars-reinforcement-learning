@@ -170,8 +170,8 @@ env.step(actions)  # one legal action per environment
 ```
 
 By default the world is turned to face the enemy, casts that are useless or can only harm
-their team are not legal, nor are moves right after a move, and equipping a weapon ends the
-turn: see `adr/observation.md`.
+their team are not legal, nor are moves right after a move; equipping a weapon is only legal
+when no cast is, and ends the turn: see `adr/observation.md`.
 
 Rewards belong to the previous decision of the team that decides now: see `vec.h`.
 The package looks for the C library under `build*/`, or at `LEEKRL_LIBRARY`. Known
