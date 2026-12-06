@@ -89,7 +89,7 @@ def elo(names, results, anchor=0):
     return rating + 1000, error
 
 
-def play(players, fights, seed, device, references=0):
+def play(players, fights, seed, device, references=0, known_probability=None):
     """Each pair of players, or with references, only the pairs where one of the first
     references players is. Returns [(a, b, wins, losses, draws)]."""
     pairs = [(a, b) for a in range(len(players)) for b in range(a + 1, len(players))
@@ -101,6 +101,8 @@ def play(players, fights, seed, device, references=0):
     a_side = np.array([k % 2 for _, k in rows])
     settings = world({**Config().__dict__})
     settings["sight"] = any(player.sight for player in players)
+    if known_probability is not None:
+        settings["known_probability"] = known_probability
     generator = torch.Generator().manual_seed(seed)
     winner = np.full(envs, -2)
     known = load_known_builds()
@@ -143,6 +145,9 @@ def main(arguments=None):
     parser.add_argument("--against", default="",
                         help="comma-separated references: the players only play them, and "
                              "they play each other (cheaper than a round robin)")
+    parser.add_argument("--known-probability", type=float,
+                        help="chance of a known build for each side (training's by default); "
+                             "1 for the strongest builds only, whose fights last longer")
     parser.add_argument("--out", help="also write the results as JSON there")
     options = parser.parse_args(arguments)
     if options.fights < 2 or options.fights % 2:
@@ -150,7 +155,8 @@ def main(arguments=None):
     references = [name for name in options.against.split(",") if name]
     players = [Player(name, options.device) for name in references + options.players]
     began = time.perf_counter()
-    results = play(players, options.fights, options.seed, options.device, len(references))
+    results = play(players, options.fights, options.seed, options.device, len(references),
+                   options.known_probability)
     names = [p.name for p in players]
     rating, error = elo(names, [(a, b, (w + d / 2) / (w + l + d), w + l + d)
                                 for a, b, w, l, d in results])
