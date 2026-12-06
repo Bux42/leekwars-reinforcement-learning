@@ -246,13 +246,17 @@ def collect(env, model, rollout, config, generator, fights):
     device = next(model.parameters()).device
     parts = np.zeros(len(REWARD_PARTS))
     opponent_fights, opponent_wins = 0, 0.0
+    spent = dict.fromkeys(("network", "opponent", "environment"), 0.0)
     for t in range(rollout.steps):
+        began = time.perf_counter()
         with torch.no_grad():
             distribution, rollout.estimates[t] = model(rollout.save(t, env))
             position = distribution.sample(generator)
             rollout.log_probs[t] = distribution.log_probs[position.to(rollout.device)]
             rollout.choices[t] = (position - distribution.legal.starts).to(rollout.device)
         actions = env.legal_actions[position.numpy()].astype(np.int64)
+        spent["network"] += time.perf_counter() - began
+        began = time.perf_counter()
         if config.opponent != "self":
             # The first environments face it, on alternate sides: what is learned on one does
             # not carry to the other. Only where it decides is it asked: it can be costly.
@@ -263,7 +267,10 @@ def collect(env, model, rollout, config, generator, fights):
             if len(rows):
                 actions[rows] = scripted(config.opponent, env, rows, generator)
             rollout.trained[t] = ~other
+        spent["opponent"] += time.perf_counter() - began
+        began = time.perf_counter()
         env.step(actions)
+        spent["environment"] += time.perf_counter() - began
         fights.collect(env)
         if config.opponent != "self":
             over = facing & (env.done == 1)
@@ -277,6 +284,8 @@ def collect(env, model, rollout, config, generator, fights):
     result = {f"rewards/mean_abs_{name}": float(total / rollout.steps)
               for name, total in zip(REWARD_PARTS, parts) if name in ("life", "total_life",
                                                                       "summons")}
+    # Where collecting goes: inference and sampling, the opponent's decisions, the steps.
+    result.update({f"time/collect_{name}": value for name, value in spent.items()})
     if opponent_fights:
         # Its score against the opponent in training, a draw half a win: noisy, see eval/.
         result["opponent/fights"] = opponent_fights
