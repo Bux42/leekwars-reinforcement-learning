@@ -478,7 +478,8 @@ static void reset_task(void *context, int index)
     env->report = 0;
     vec->buffers.done[index] = 0;
     /* Unrelated streams for each environment. */
-    env->rng = draw(&seed) ^ ((uint64_t)index + 1) * UINT64_C(0xD6E8FEB86659FD93);
+    env->rng = draw(&seed) ^ ((uint64_t)(vec->options.paired ? index / 2 : index) + 1) *
+                             UINT64_C(0xD6E8FEB86659FD93);
     (void)draw(&env->rng);
     if (start_fight(env)) advance(env);
 }

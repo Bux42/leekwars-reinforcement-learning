@@ -134,7 +134,8 @@ class VecEnv:
     def __init__(self, envs, threads=None, seed=0, known_builds=(), known_probability=None,
                  skip_forced=None, trim=None, face_enemy=None, repeat_moves=None, skew=None,
                  semi_random=None, tilt=None, stat_weights=None, rewards=None,
-                 dense_map=False, sight=False, known_sides=None, allocate=np.zeros):
+                 dense_map=False, sight=False, known_sides=None, paired=False,
+                 allocate=np.zeros):
         self._lib = library()
         self._vec = None
         self._branches = self._original = None
@@ -158,7 +159,7 @@ class VecEnv:
         for name, value in (("known_probability", known_probability),
                             ("semi_random", semi_random), ("skip_forced", skip_forced),
                             ("face_enemy", face_enemy), ("repeat_moves", repeat_moves),
-                            ("sight", sight)):
+                            ("sight", sight), ("paired", paired)):
             if value is not None:
                 setattr(options, name, value)
         if known_sides is not None:

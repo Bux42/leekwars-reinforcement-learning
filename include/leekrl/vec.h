@@ -40,6 +40,8 @@ typedef struct {
     int sight;                /* list the cells from which the enemy leek can be seen */
     leekrl_build_options builds;
     leekrl_reward_options rewards;
+    int paired;               /* environments 2k and 2k + 1 start from the same seed: the same
+                               * builds, map and random numbers, to compare players fairly */
 } leekrl_vec_options;
 
 /*

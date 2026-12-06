@@ -8,8 +8,8 @@ networks as run:update or a checkpoint's path; a network plays as in training, s
 actions, or with /greedy its likeliest ones (grid-1:12000/greedy).
 
 Every pair plays fights drawn as in training (known builds for 10% of the sides, half of the
-others semi-random), the same fights for the same seed, each player on each side in half of
-them. Elo is
+others semi-random), the same fights for the same seed, in twos: the same builds, map and
+random numbers, each player on each side. Luck of the draw mostly cancels out within a two. Elo is
 fitted on all the results at once (Bradley-Terry, a draw half a win), anchored on the first
 player at 1000. Each player's speed: decisions per second while it was deciding, on all the
 environment threads together, and time per decision.
@@ -104,7 +104,9 @@ def play(players, fights, seed, device, references=0):
     generator = torch.Generator().manual_seed(seed)
     winner = np.full(envs, -2)
     known = load_known_builds()
-    with VecEnv(envs, threads=THREADS, seed=seed, known_builds=known, **settings) as env:
+    # Fights 2m and 2m + 1 of a pair: the same builds, map and random numbers, sides swapped.
+    with VecEnv(envs, threads=THREADS, seed=seed, known_builds=known, paired=True,
+                **settings) as env:
         env.reset()
         while (winner == -2).any():
             actions = np.zeros(envs, np.int64)
@@ -143,6 +145,8 @@ def main(arguments=None):
                              "they play each other (cheaper than a round robin)")
     parser.add_argument("--out", help="also write the results as JSON there")
     options = parser.parse_args(arguments)
+    if options.fights < 2 or options.fights % 2:
+        parser.error("--fights must be even: fights are played in twos, sides swapped")
     references = [name for name in options.against.split(",") if name]
     players = [Player(name, options.device) for name in references + options.players]
     began = time.perf_counter()

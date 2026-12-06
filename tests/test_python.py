@@ -116,6 +116,16 @@ class PythonTests(unittest.TestCase):
             page = show_builds.write(Path(folder) / "page.html", show_builds.prepare(20))
             self.assertNotIn("/*DATA*/null", page.read_text("utf8"))
 
+    def test_paired(self):
+        """Paired environments start from the same seed: the same fight, two by two."""
+        with VecEnv(4, seed=6, paired=True) as env, VecEnv(4, seed=6) as alone:
+            env.reset()
+            alone.reset()
+            np.testing.assert_array_equal(env.floats[0], env.floats[1])
+            np.testing.assert_array_equal(env.floats[2], env.floats[3])
+            self.assertFalse(np.array_equal(env.floats[0], env.floats[2]))
+            self.assertFalse(np.array_equal(alone.floats[0], alone.floats[1]))
+
     def test_equip(self):
         """Taking a weapon in hand without casting it: only when no cast is legal, and it
         ends the turn, so one switch at most."""
