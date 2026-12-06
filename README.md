@@ -1,8 +1,9 @@
 # Leek Wars Reinforcement Learning
 
-C project using `leekwars-generator-c` as a Git submodule.
+C project using two Git submodules: `leekwars-generator-c`, the fight generator, and
+`leekwars-algos-c`, classic fighting AIs written in C.
 
-Clone with the submodule:
+Clone with the submodules:
 
 ```sh
 git clone --recurse-submodules https://github.com/Bux42/leekwars-reinforcement-learning.git
@@ -14,14 +15,13 @@ For an existing checkout, initialize it with:
 git submodule update --init --recursive
 ```
 
-The submodule's `rl` branch holds the RL-only changes and starts from
+The generator's `rl` branch holds the RL-only changes and starts from
 `java-parity`. Pure parity fixes belong on `java-parity`, then get merged into
 `rl`. Normal checkouts use the commit recorded by this repository.
 
 ## Build and test
 
-Requires a C99 compiler, CMake 3.20 or newer, and an initialized generator
-submodule.
+Requires a C99 compiler, CMake 3.20 or newer, and initialized submodules.
 
 ```sh
 cmake -S . -B build
@@ -209,9 +209,13 @@ finished and a checkpoint saved, to continue with `--resume`.
 idle opponent and the checkpoint of update 10000 of `long-2` (or a checkpoint's path),
 always on the same fights: its `eval/long-2:10000_wins` measures runs on the same scale.
 `eval/` plays the network as in training, sampling its actions; `eval_greedy/` plays it,
-and opponent networks, taking their likeliest actions (`--no-eval-greedy` to skip). `level1`
-and `level2` are classic AIs, see `include/leekrl/scripted.h`. `peek --greedy` shows fights
-played that way.
+and opponent networks, taking their likeliest actions (`--no-eval-greedy` to skip). `level1`,
+`level2`, `planner` and `greedy` are classic AIs, from `leekwars-algos-c` (see its README);
+with other settings, `greedy{per_tp=0.5}`. `peek --greedy` shows fights played that way.
+
+`python -m leekrl.ladder level1 greedy equip-1:10000 --fights 400` fits the Elo of classic AIs
+and networks from a round robin, with each one's time per decision; `--against` plays only
+against some references, to compare many variants cheaply.
 New runs see, by default, the cells from which the enemy leek can be seen (`--no-sight`
 to leave them out): see `specs/Observation.md`.
 

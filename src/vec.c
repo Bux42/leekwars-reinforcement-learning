@@ -883,7 +883,7 @@ const char *leekrl_vec_error(const leekrl_vec *vec) { return vec ? vec->error : 
 int leekrl_vec_scripted(leekrl_vec *vec, int level, const uint8_t *rows, int32_t *actions)
 {
     int i;
-    if (!vec || !rows || !actions || level < 1 || level > LEEKRL_SCRIPTED_LEVELS) return 0;
+    if (!vec || !rows || !actions || level < 1 || level > leekrl_scripted_count()) return 0;
     if (!vec->ready) {
         if (!vec->error[0]) snprintf(vec->error, sizeof(vec->error), "not reset");
         return 0;

@@ -221,7 +221,7 @@ int leekrl_vec_branch(leekrl_vec *vec, int n, const int32_t *envs, const int32_t
 int leekrl_vec_original_action(const leekrl_vec *vec, int symmetry, int turned);
 
 /*
- * Decisions of a classic AI (see leekrl/scripted.h) of a level, 1 or 2, for the
+ * Decisions of a classic AI (see leekrl/scripted.h), by its number, for the
  * environments whose rows are set: written in actions, turned like the legal ones. The
  * others are left alone. Measures, never trains.
  */

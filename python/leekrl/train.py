@@ -29,7 +29,7 @@ from .builds import load_known_builds
 from .model import Inputs, Legal, Policy
 from .native import ROOT
 from .ppo import Rollout, update
-from .vec import EPISODE_FIELDS, REWARD_PARTS, TRIMS, WAIT, VecEnv, take
+from .vec import EPISODE_FIELDS, REWARD_PARTS, TRIMS, WAIT, VecEnv, classic_ais, take
 
 
 @dataclass
@@ -160,11 +160,11 @@ def random_actions(env, rows, generator):
 
 def scripted(opponent, env, rows, generator):
     """Actions of an opponent that does not learn: random, idle (ends its turns), or a
-    classic AI, level1 or level2."""
+    classic AI (see vec.classic_ais)."""
     if opponent == "random":
         return random_actions(env, rows, generator)
-    if opponent in ("level1", "level2"):
-        return env.scripted(int(opponent[-1]), rows)
+    if opponent in classic_ais():
+        return env.scripted(opponent, rows)
     return np.zeros(len(rows), np.int64)
 
 
@@ -307,7 +307,7 @@ def evaluate(model, config, known, fights, seed, opponents=("random",), greedy=F
              "turns": float(turns[faced == i].mean())} for i in range(len(opponents))]
 
 
-SCRIPTED = ("idle", "random", "level1", "level2")
+SCRIPTED = ("idle", "random", *classic_ais())
 
 
 def reference_path(name):

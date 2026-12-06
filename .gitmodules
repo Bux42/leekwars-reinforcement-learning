@@ -2,3 +2,6 @@
 	path = leekwars-generator-c
 	url = https://github.com/Bux42/leekwars-generator-c.git
 	branch = rl
+[submodule "leekwars-algos-c"]
+	path = leekwars-algos-c
+	url = https://github.com/Bux42/leekwars-algos-c.git

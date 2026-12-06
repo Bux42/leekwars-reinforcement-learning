@@ -1,18 +1,8 @@
 /*
  * scripted.h -- classic fighting AIs, to measure agents against: never to train them.
  *
- * They judge actions by playing them on copies of the fight, whose random numbers are
- * drawn anew: a copy shows what an action can do, not what the real draw would give. The
- * value of a situation, for a team: life and absolute shield of its entities, minus those
- * of the other team, a summon counting 0.3 times as much as a leek, and the death of a leek
- * a million.
- *
- * Level 1: the cast that raises the value most, if any; else a move that brings it
- * closer to the enemy leek; else the end of its turn.
- *
- * Level 2: the same casts. Without any, the move after which a cast would raise the value
- * most, among those from which the enemy leek is in sight; else, if it has cast this turn,
- * a move out of the enemy leek's sight, as close to it as possible; else like level 1.
+ * They live in the leekwars-algos-c submodule (lwalgos/algos.h), numbered from 1: level 1
+ * and level 2 first, then the others. See its README for what each one does.
  */
 #ifndef LEEKRL_SCRIPTED_H
 #define LEEKRL_SCRIPTED_H
@@ -25,7 +15,13 @@
 struct LwFight;
 struct LwEntity;
 
-#define LEEKRL_SCRIPTED_LEVELS 2
+/* Number of classic AIs, and the name of each, from 1; NULL past the last. */
+int leekrl_scripted_count(void);
+const char *leekrl_scripted_name(int level);
+
+/* A classic AI with other settings, as base{key=value,...}: see lwalgos/algos.h. Its number,
+ * or 0 with the error filled. */
+int leekrl_scripted_define(const char *name, char *error, size_t error_size);
 
 /*
  * The choice of the AI of a level for actor, among legal actions given as indices in the

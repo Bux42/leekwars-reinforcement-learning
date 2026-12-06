@@ -83,6 +83,22 @@ def action_table():
     return table
 
 
+def classic_ais():
+    """Names of the classic fighting AIs (leekwars-algos-c), in the order of their numbers,
+    from 1."""
+    lib = library()
+    return [lib.leekrl_scripted_name(i).decode() for i in range(1, lib.leekrl_scripted_count() + 1)]
+
+
+def define_classic_ai(name):
+    """A classic AI with other settings, named base{key=value,...}, for example
+    planner{threat=1}: see lwalgos/algos.h. Defined once; returns its name."""
+    error = ctypes.create_string_buffer(256)
+    if not library().leekrl_scripted_define(name.encode(), error, len(error)):
+        raise ValueError(error.value.decode() or f"cannot define {name!r}")
+    return name
+
+
 def take(values, counts, rows):
     """The lists of some rows, from the lists of all of them, one after the other."""
     counts = counts.astype(np.int64)
@@ -268,9 +284,14 @@ class VecEnv:
         return self._original
 
     def scripted(self, level, rows):
-        """Actions of a classic AI of a level, 1 or 2, for some environments: see
-        leekrl/scripted.h. To measure agents, never to train them."""
+        """Actions of a classic AI, by name or number (see classic_ais), for some
+        environments. To measure agents, never to train them."""
         self._open()
+        if isinstance(level, str):
+            names = classic_ais()
+            if level not in names:
+                raise ValueError(f"no classic AI {level!r}: {', '.join(names)}")
+            level = names.index(level) + 1
         wanted = np.zeros(self.envs, np.uint8)
         wanted[rows] = 1
         actions = np.full(self.envs, WAIT, np.int32)

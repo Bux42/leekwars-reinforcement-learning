@@ -134,7 +134,14 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/weapons.json" AND
             "${CMAKE_CURRENT_SOURCE_DIR}/summons.json"
             "${CMAKE_CURRENT_SOURCE_DIR}/components.json"
         VERBATIM)
-    target_sources(leekrl PRIVATE "${LEEKRL_SNAPSHOT_C}" src/build.c src/record.c src/scripted.c src/search.c src/vec.c)
+    # The classic fighting AIs, from the leekwars-algos-c submodule.
+    if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/leekwars-algos-c/algos.cmake")
+        message(FATAL_ERROR "leekwars-algos-c is missing: git submodule update --init")
+    endif()
+    include("${CMAKE_CURRENT_SOURCE_DIR}/leekwars-algos-c/algos.cmake")
+    target_sources(leekrl PRIVATE "${LEEKRL_SNAPSHOT_C}" src/build.c src/record.c src/scripted.c src/search.c src/vec.c
+                   ${LWALGOS_SOURCES})
+    target_include_directories(leekrl PUBLIC "${LWALGOS_INCLUDE_DIR}")
     target_compile_definitions(leekrl PUBLIC LEEKRL_HAS_ITEM_SNAPSHOT=1)
 
     # Loaded by the Python package in python/leekrl.

@@ -272,7 +272,9 @@ class PythonTests(unittest.TestCase):
         self.assertGreater(own, 0)
 
     def test_classic_ais(self):
-        """Classic AIs choose legal actions, the same ones each time, and beat idle."""
+        """Classic AIs (all of leekwars-algos-c) choose legal actions, the same ones each time,
+        and beat idle."""
+        from leekrl.vec import classic_ais, define_classic_ai
         def play(level, seed):
             choices, wins = [], 0
             with VecEnv(16, threads=4, seed=seed, sight=True) as env:
@@ -291,11 +293,17 @@ class PythonTests(unittest.TestCase):
                     over = env.done == 1
                     wins += int((env.episode[over, EPISODE_FIELDS.index("winner")] == 0).sum())
             return choices, wins
-        for level in (1, 2):
+        self.assertEqual(classic_ais()[:4], ["level1", "level2", "planner", "greedy"])
+        self.assertEqual(define_classic_ai("greedy{per_tp=0.5,threat=1}"),
+                         "greedy{per_tp=0.5,threat=1}")
+        for wrong in ("greedy{luck=1}", "level1{threat=1}", "nothing{threat=1}", "greedy{tp=}"):
+            with self.assertRaises(ValueError):
+                define_classic_ai(wrong)
+        for level in classic_ais():
             choices, wins = play(level, 3)
             self.assertEqual(choices, play(level, 3)[0])
-            self.assertGreater(wins, 0)
-            self.assertGreater(len(set(choices)), 10)
+            self.assertGreater(wins, 0, level)
+            self.assertGreater(len(set(choices)), 10, level)
         with VecEnv(2, threads=1, seed=1) as env:
             env.reset()
             with self.assertRaises(RuntimeError):
