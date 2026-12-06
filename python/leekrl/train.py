@@ -29,7 +29,8 @@ from .builds import load_known_builds
 from .model import Inputs, Legal, Policy
 from .native import ROOT
 from .ppo import Rollout, update
-from .vec import EPISODE_FIELDS, REWARD_PARTS, TRIMS, WAIT, VecEnv, classic_ais, take
+from .vec import (EPISODE_FIELDS, REWARD_PARTS, TRIMS, WAIT, VecEnv, classic_ais,
+                  define_classic_ai, take)
 
 
 @dataclass
@@ -50,7 +51,8 @@ class Config:
     face_enemy: bool = True        # turn the world so that the enemy leek is always there
     repeat_moves: bool = False     # allow moving right after a move
     sight: bool = True             # the cells from which the enemy leek can be seen
-    opponent: str = "self"         # self, or random or idle: not learned
+    opponent: str = "self"         # self, or random, idle, or a classic AI: not learned
+    opponent_share: float = 1.0    # environments against it; the others play themselves
     # Network
     branch: int = 128
     hidden: int = 256
@@ -243,6 +245,7 @@ def collect(env, model, rollout, config, generator, fights):
     """Fill the rollout. Returns the value of the decisions that follow it."""
     device = next(model.parameters()).device
     parts = np.zeros(len(REWARD_PARTS))
+    opponent_fights, opponent_wins = 0, 0.0
     for t in range(rollout.steps):
         with torch.no_grad():
             distribution, rollout.estimates[t] = model(rollout.save(t, env))
@@ -251,20 +254,34 @@ def collect(env, model, rollout, config, generator, fights):
             rollout.choices[t] = (position - distribution.legal.starts).to(rollout.device)
         actions = env.legal_actions[position.numpy()].astype(np.int64)
         if config.opponent != "self":
-            # Alternate sides: what is learned on one does not carry to the other.
-            other = env.team != np.arange(env.envs) % 2
-            rows = np.arange(env.envs)
-            actions = np.where(other, scripted(config.opponent, env, rows, generator), actions)
+            # The first environments face it, on alternate sides: what is learned on one does
+            # not carry to the other. Only where it decides is it asked: it can be costly.
+            facing = np.arange(env.envs) < round(config.opponent_share * env.envs)
+            side = np.arange(env.envs) % 2
+            other = facing & (env.team != side)
+            rows = np.flatnonzero(other)
+            if len(rows):
+                actions[rows] = scripted(config.opponent, env, rows, generator)
             rollout.trained[t] = ~other
         env.step(actions)
         fights.collect(env)
+        if config.opponent != "self":
+            over = facing & (env.done == 1)
+            winner = env.episode[over, EPISODE_FIELDS.index("winner")]
+            opponent_fights += int(over.sum())
+            opponent_wins += float(((winner == side[over]) + 0.5 * (winner == -1)).sum())
         parts += np.abs(env.rewards).mean(0)
     with torch.no_grad():
         _, value = model(inputs(env, device))
     rollout.finish(env, value.cpu().numpy(), config.gamma, config.lam)
-    return {f"rewards/mean_abs_{name}": float(total / rollout.steps)
-            for name, total in zip(REWARD_PARTS, parts) if name in ("life", "total_life",
-                                                                    "summons")}
+    result = {f"rewards/mean_abs_{name}": float(total / rollout.steps)
+              for name, total in zip(REWARD_PARTS, parts) if name in ("life", "total_life",
+                                                                      "summons")}
+    if opponent_fights:
+        # Its score against the opponent in training, a draw half a win: noisy, see eval/.
+        result["opponent/fights"] = opponent_fights
+        result["opponent/score"] = opponent_wins / opponent_fights
+    return result
 
 
 def evaluate(model, config, known, fights, seed, opponents=("random",), greedy=False):
@@ -542,8 +559,16 @@ def parse(arguments=None):
             kind = {"int": int, "float": float, "str": str}.get(field.type, field.type)
             parser.add_argument(option, type=kind, default=field.default)
     config = Config(**vars(parser.parse_args(arguments)))
-    if config.opponent not in ("self", "random", "idle"):
-        parser.error("--opponent must be self, random or idle")
+    if "{" in config.opponent:
+        try:
+            define_classic_ai(config.opponent)
+        except ValueError as error:
+            parser.error(f"--opponent: {error}")
+    if config.opponent not in ("self", "random", "idle", *classic_ais()):
+        parser.error(f"--opponent must be self, random, idle or a classic AI "
+                     f"({', '.join(classic_ais())})")
+    if not 0 < config.opponent_share <= 1:
+        parser.error("--opponent-share must be in (0, 1]")
     if config.trim not in TRIMS:
         parser.error(f"--trim must be one of {', '.join(TRIMS)}")
     if config.grid_channels < 1 or config.grid_layers < 1:
