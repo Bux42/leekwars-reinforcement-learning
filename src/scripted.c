@@ -15,9 +15,11 @@ int leekrl_scripted_define(const char *name, char *error, size_t error_size)
     return lwalgo_define(name, error, error_size);
 }
 
+void leekrl_scripted_forget(void *memory) { lwalgo_forget(memory); }
+
 long leekrl_scripted_choose(const leekrl_action_catalog *catalog, int level, LwFight *fight,
                             LwEntity *actor, const int16_t *legal, int n_legal, uint64_t seed,
-                            char *error, size_t error_size)
+                            void **memory, char *error, size_t error_size)
 {
     lwalgo_decision decision;
     decision.catalog = catalog;
@@ -28,6 +30,7 @@ long leekrl_scripted_choose(const leekrl_action_catalog *catalog, int level, LwF
     decision.seed = seed;
     decision.error = error;
     decision.error_size = error_size;
+    decision.memory = memory;
     if (level < 1 || level > lwalgo_count()) {
         if (error && error_size) snprintf(error, error_size, "invalid argument");
         return -1;

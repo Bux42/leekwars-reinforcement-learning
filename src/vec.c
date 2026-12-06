@@ -68,6 +68,7 @@ typedef struct {
     int recording;               /* record the fights that start */
     int sides[2];                /* known build + 1 of each team in this environment, or 0 */
     int recorded;                /* this fight is being recorded */
+    void *scripted_memory[2];    /* what the classic AI of each team keeps between decisions */
     int report;                  /* 1 if the fight that ended at the last call is recorded,
                                   * -1 if its record is incomplete */
     leekrl_record record;
@@ -824,7 +825,9 @@ static void scripted_task(void *context, int index)
     seed = (uint64_t)env->fight_seed * UINT64_C(0x100000001B3) +
            (uint64_t)(env->decisions[0] + env->decisions[1]);
     chosen = leekrl_scripted_choose(vec->catalog, vec->scripted_level, &env->fight, actor, legal,
-                                    env->n_list, draw(&seed), detail, sizeof(detail));
+                                    env->n_list, draw(&seed),
+                                    &env->scripted_memory[lw_entity_get_team(actor) & 1],
+                                    detail, sizeof(detail));
     if (chosen < 0) {
         fail(env, "classic AI", detail);
         return;
@@ -1156,6 +1159,8 @@ void leekrl_vec_destroy(leekrl_vec *vec)
         stop_fight(vec->envs[i]);
         leekrl_record_free(&vec->envs[i]->record);
         free(vec->envs[i]->list);
+        leekrl_scripted_forget(vec->envs[i]->scripted_memory[0]);
+        leekrl_scripted_forget(vec->envs[i]->scripted_memory[1]);
         free(vec->envs[i]);
     }
     free(vec->envs);

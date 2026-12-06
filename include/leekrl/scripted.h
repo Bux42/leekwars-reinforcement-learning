@@ -26,12 +26,14 @@ int leekrl_scripted_define(const char *name, char *error, size_t error_size);
 /*
  * The choice of the AI of a level for actor, among legal actions given as indices in the
  * catalog (not turned), the end of turn among them. seed draws the random numbers of the
- * copies. Returns the index of the action chosen, or -1 on failure (out of memory, engine
- * error), with error filled.
+ * copies. memory: where the AI keeps what it worked out between decisions of a team (NULL to
+ * keep nothing), released with leekrl_scripted_forget. Returns the index of the action
+ * chosen, or -1 on failure (out of memory, engine error), with error filled.
  */
 long leekrl_scripted_choose(const leekrl_action_catalog *catalog, int level,
                             struct LwFight *fight, struct LwEntity *actor,
                             const int16_t *legal, int n_legal, uint64_t seed,
-                            char *error, size_t error_size);
+                            void **memory, char *error, size_t error_size);
+void leekrl_scripted_forget(void *memory);
 
 #endif
