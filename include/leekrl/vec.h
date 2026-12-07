@@ -246,6 +246,10 @@ int leekrl_vec_recorded_actions(const leekrl_vec *vec, int index);
  * NULL otherwise. complete is 0 if actions are missing. Valid until the next call. */
 const char *leekrl_vec_report(const leekrl_vec *vec, int index, int *complete);
 
+/* The generator's seed of the fight of that report (its scenario's seed: the same seed gives
+ * the same fight on Leek Wars), or -1 if there is no report. */
+int leekrl_vec_report_seed(const leekrl_vec *vec, int index);
+
 #ifdef __cplusplus
 }
 #endif

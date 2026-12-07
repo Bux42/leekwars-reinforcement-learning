@@ -213,10 +213,11 @@ def record(model, fights, seed, known=(), opponent="self", max_decisions=3000, r
                 env.step(np.array([int(actions[position])]))
                 if env.done[0]:
                     break
-            end, data = None, None
+            end, data, generator_seed = None, None, None
             if env.done[0]:
                 if report:
                     data = env.report(0)
+                    generator_seed = env.report_seed(0)
                 for team in (0, 1):
                     if last[team] is not None:
                         decisions[last[team]]["reward"] = (
@@ -226,6 +227,8 @@ def record(model, fights, seed, known=(), opponent="self", max_decisions=3000, r
             if report:
                 known_names = env.known_names
                 result[-1]["report"] = data
+                # The seed of a Leek Wars test scenario that plays the same fight.
+                result[-1]["generator_seed"] = generator_seed
                 result[-1]["known"] = [known_names[int(end[f"known_{team}"]) - 1]
                                        if end and end[f"known_{team}"] else None
                                        for team in (0, 1)]
@@ -273,7 +276,9 @@ def write_viewer(output, fight, players):
         else:
             text += f"best: {network}"
         messages.append((decision["at"], text))
-    document = viewer.fight_document(data, teams, int(end["winner"]), fight["seed"])
+    # The generator's seed, as in Leek Wars' own reports: a scenario with it replays the fight.
+    document = viewer.fight_document(data, teams, int(end["winner"]),
+                                     fight.get("generator_seed") or fight["seed"])
     return viewer.save(output, document, viewer.fight_logs(data, messages))
 
 

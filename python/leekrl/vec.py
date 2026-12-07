@@ -335,6 +335,13 @@ class VecEnv:
             raise RuntimeError(f"the record of environment {row} misses actions")
         return json.loads(text)
 
+    def report_seed(self, row):
+        """The generator's seed of the fight of the report: the seed of a Leek Wars scenario
+        that plays the same fight. None if there is no report."""
+        self._open()
+        seed = self._lib.leekrl_vec_report_seed(self._vec, int(row))
+        return None if seed < 0 else seed
+
     @property
     def legal_actions(self):
         return self._legal[:self.legal_counts.sum()]

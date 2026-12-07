@@ -33,3 +33,7 @@ runs/
 wandb/
 build-*/
 .venv/
+
+# Leek Wars credentials and requests: never commit
+token
+tmp_leekwars_curl_commands/

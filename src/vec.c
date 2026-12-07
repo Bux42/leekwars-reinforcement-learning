@@ -65,6 +65,7 @@ typedef struct {
     int redrawn;
     int start_life[2];
     int fight_seed;
+    int report_seed;             /* fight_seed of the fight of the report */
     int recording;               /* record the fights that start */
     int sides[2];                /* known build + 1 of each team in this environment, or 0 */
     int recorded;                /* this fight is being recorded */
@@ -267,7 +268,10 @@ static int finish_fight(environment *env)
     }
     if (lw_fight_step_finish(&env->fight, 0))
         return fail(env, "fight cannot finish", lw_state_get_fatal_error_message(&env->state));
-    if (env->recorded) env->report = leekrl_record_finish(&env->record, &env->state) ? 1 : -1;
+    if (env->recorded) {
+        env->report = leekrl_record_finish(&env->record, &env->state) ? 1 : -1;
+        env->report_seed = env->fight_seed;
+    }
     for (team = 0; team < 2; ++team)
         leekrl_reward_end(&env->rewards, &vec->options.rewards, &env->fight, team,
                           parts + team * LEEKRL_REWARD_PARTS);
@@ -938,6 +942,12 @@ const char *leekrl_vec_report(const leekrl_vec *vec, int index, int *complete)
     if (complete) *complete = env->report == 1;
     return env->record.report.data;
 }
+int leekrl_vec_report_seed(const leekrl_vec *vec, int index)
+{
+    if (!vec || index < 0 || index >= vec->options.envs || !vec->envs[index]->report) return -1;
+    return vec->envs[index]->report_seed;
+}
+
 size_t leekrl_vec_actions(const leekrl_vec *vec) { return vec ? vec->actions : 0; }
 size_t leekrl_vec_floats(const leekrl_vec *vec) { return vec ? vec->floats : 0; }
 
