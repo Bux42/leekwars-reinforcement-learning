@@ -137,9 +137,18 @@ class Rollout:
                       held_sizes, Legal(actions, sizes, rows), held_rows, sight,
                       sight_sizes), there
 
-    def minibatches(self, size, generator):
-        """Shuffled minibatches of the decisions to learn from: inputs, and the rest."""
-        chosen = torch.from_numpy(np.flatnonzero(self.valid.reshape(-1)))
+    def minibatches(self, size, generator, keep=1.0):
+        """Shuffled minibatches of the decisions to learn from: inputs, and the rest. With
+        keep below 1, only that share of them: those whose advantage is the farthest from
+        the mean, as normalized advantages rank them."""
+        chosen = np.flatnonzero(self.valid.reshape(-1))
+        if keep < 1 and len(chosen) > 1:
+            advantages = self.advantages.reshape(-1)[chosen]
+            count = max(1, int(round(keep * len(chosen))))
+            farthest = np.argpartition(-np.abs(advantages - advantages.mean()), count - 1)
+            chosen = np.sort(chosen[farthest[:count]])
+        self.kept = len(chosen)
+        chosen = torch.from_numpy(chosen)
         order = torch.randperm(len(chosen), generator=generator)
         self._flat = {}
         for name, lists in self.lists.items():
@@ -168,6 +177,7 @@ class Update:
     explained_variance: float = 0
     epochs: int = 0
     samples: int = 0
+    kept: int = 0                  # decisions learned from, see Rollout.minibatches
 
 
 def update(model, optimizer, rollout, config, generator):
@@ -180,7 +190,8 @@ def update(model, optimizer, rollout, config, generator):
     for _ in range(config.epochs):
         before = totals.clone()
         batches = 0
-        for inputs, batch in rollout.minibatches(config.minibatch, generator):
+        for inputs, batch in rollout.minibatches(config.minibatch, generator,
+                                                 getattr(config, "keep", 1.0)):
             distribution, value = model(inputs)
             log_prob = distribution.log_probs[inputs.legal.offsets + batch["choices"]]
             log_ratio = log_prob - batch["log_probs"]
@@ -216,4 +227,5 @@ def update(model, optimizer, rollout, config, generator):
     variance = returns.var() if len(returns) else 0
     explained = float(1 - (returns - values).var() / variance) if variance > 0 else 0.0
     return Update(**{name: total / max(count, 1) for name, total in totals.items()},
-                  explained_variance=explained, epochs=epochs, samples=len(returns))
+                  explained_variance=explained, epochs=epochs, samples=len(returns),
+                  kept=getattr(rollout, "kept", len(returns)))

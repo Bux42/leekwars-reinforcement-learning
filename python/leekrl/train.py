@@ -51,8 +51,18 @@ class Config:
     face_enemy: bool = True        # turn the world so that the enemy leek is always there
     repeat_moves: bool = False     # allow moving right after a move
     sight: bool = True             # the cells from which the enemy leek can be seen
+    mirror: float = 0.0            # share of fights with the same build on both sides
     opponent: str = "self"         # self, or random, idle, or a classic AI: not learned
     opponent_share: float = 1.0    # environments against it; the others play themselves
+    # Past versions as opponents, not learned from: checkpoints (run:update or paths),
+    # separated by commas. past_share of the environments face one of them, drawn again
+    # every past_every updates. Not with an opponent other than self.
+    past: str = ""
+    past_share: float = 0.25
+    past_every: int = 50
+    # Reward settings (see reward.h) as name=value, separated by commas: for instance
+    # life=0,total_life=0 leaves the score of lives out.
+    rewards: str = ""
     # Network
     branch: int = 128
     hidden: int = 256
@@ -78,6 +88,9 @@ class Config:
     entropy_weight: float = 0.003
     max_grad_norm: float = 0.5
     target_kl: float = 0.0         # stop an update's epochs above it, 0 to disable
+    # Share of the decisions learned from at each update: those whose advantage is the
+    # farthest from the mean (Straka et al. 2026, Generals.io). 1 learns from all.
+    keep: float = 1.0
     # Run
     device: str = "auto"           # auto: cuda if available, else cpu
     torch_threads: int = 8
@@ -104,7 +117,7 @@ def world(config):
     """Settings of the environment, from those of a run, as a dictionary. Those that older
     runs do not give are what they did."""
     old = {"known_probability": 0.01, "semi_random": 0.0, "tilt": 1.0, "skew": 2.0, "trim": "useless", "face_enemy": False,
-           "repeat_moves": True, "sight": False}
+           "repeat_moves": True, "sight": False, "mirror": 0.0}
     return {name: config.get(name, value) for name, value in old.items()}
 
 
@@ -241,12 +254,28 @@ class Fights:
         return {name: float(value) for name, value in result.items()}
 
 
-def collect(env, model, rollout, config, generator, fights):
-    """Fill the rollout. Returns the value of the decisions that follow it."""
+def reward_settings(text):
+    """Reward settings written name=value, separated by commas, as a dictionary."""
+    settings = {}
+    for item in filter(None, (part.strip() for part in text.split(","))):
+        name, equal, value = item.partition("=")
+        if not equal:
+            raise ValueError(f"reward setting {item!r}: name=value expected")
+        settings[name.strip()] = float(value)
+    return settings
+
+
+def collect(env, model, rollout, config, generator, fights, against=None):
+    """Fill the rollout. Returns the value of the decisions that follow it. against: a past
+    network that plays in some environments (config.past_share), else the opponent of the
+    config, if any."""
     device = next(model.parameters()).device
     parts = np.zeros(len(REWARD_PARTS))
     opponent_fights, opponent_wins = 0, 0.0
     spent = dict.fromkeys(("network", "opponent", "environment"), 0.0)
+    share = config.past_share
+    if against is None and config.opponent != "self":
+        against, share = config.opponent, config.opponent_share
     for t in range(rollout.steps):
         began = time.perf_counter()
         with torch.no_grad():
@@ -257,22 +286,22 @@ def collect(env, model, rollout, config, generator, fights):
         actions = env.legal_actions[position.numpy()].astype(np.int64)
         spent["network"] += time.perf_counter() - began
         began = time.perf_counter()
-        if config.opponent != "self":
+        if against is not None:
             # The first environments face it, on alternate sides: what is learned on one does
             # not carry to the other. Only where it decides is it asked: it can be costly.
-            facing = np.arange(env.envs) < round(config.opponent_share * env.envs)
+            facing = np.arange(env.envs) < round(share * env.envs)
             side = np.arange(env.envs) % 2
             other = facing & (env.team != side)
             rows = np.flatnonzero(other)
             if len(rows):
-                actions[rows] = scripted(config.opponent, env, rows, generator)
+                actions[rows] = chosen(against, env, rows, generator)
             rollout.trained[t] = ~other
         spent["opponent"] += time.perf_counter() - began
         began = time.perf_counter()
         env.step(actions)
         spent["environment"] += time.perf_counter() - began
         fights.collect(env)
-        if config.opponent != "self":
+        if against is not None:
             over = facing & (env.done == 1)
             winner = env.episode[over, EPISODE_FIELDS.index("winner")]
             opponent_fights += int(over.sum())
@@ -467,7 +496,8 @@ def train(config, folder=None):
     device = torch.device(config.device)
     generator = torch.Generator().manual_seed(config.seed)
     env = VecEnv(config.envs, threads=config.env_threads, seed=config.seed,
-                 known_builds=known, allocate=allocator(device), **world(asdict(config)))
+                 known_builds=known, allocate=allocator(device),
+                 rewards=reward_settings(config.rewards), **world(asdict(config)))
     details = {"data_hash": env.data_hash, "commit": commit(),
                "known_names": env.known_names}
     model = Policy(env.actions, env.float_count, config.branch, config.hidden,
@@ -490,12 +520,18 @@ def train(config, folder=None):
             raise ValueError("the checkpoint was made with the world turned otherwise")
         model.load_state_dict(data["model"])
         optimizer.load_state_dict(data["optimizer"])
+        # The optimizer's state brings back the learning rate it was saved with: this run's
+        # own setting applies (annealing, if asked, sets it again at each update).
+        for group in optimizer.param_groups:
+            group["lr"] = config.learning_rate
         start, decisions, fights.total = data["update"], data["decisions"], data["fights"]
     log = Log(config, folder, details)
     opponents = [name for name in config.eval_opponents.split(",") if name]
     players = [opponent(name, device, env.data_hash, config.face_enemy) for name in opponents]
     rollout = Rollout(env, config.steps, device)
     history = []
+    past = [name for name in config.past.split(",") if name]
+    past_players, against = {}, None
     env.reset()
     try:
         with Stopper(folder) as stop:
@@ -503,10 +539,16 @@ def train(config, folder=None):
                 if config.anneal:
                     for group in optimizer.param_groups:
                         group["lr"] = config.learning_rate * (1 - (step - 1) / config.updates)
+                if past and (step - start - 1) % config.past_every == 0:
+                    name = past[int(torch.randint(len(past), (1,), generator=generator))]
+                    if name not in past_players:
+                        past_players[name] = opponent(name, device, env.data_hash,
+                                                      config.face_enemy)
+                    against = past_players[name]
                 began = time.perf_counter()
                 before = fights.total
                 rollout.trained[:] = True
-                rewards = collect(env, model, rollout, config, generator, fights)
+                rewards = collect(env, model, rollout, config, generator, fights, against)
                 collected = time.perf_counter()
                 result = update(model, optimizer, rollout, config, generator)
                 ended = time.perf_counter()
@@ -576,6 +618,16 @@ def parse(arguments=None):
     if config.opponent not in ("self", "random", "idle", *classic_ais()):
         parser.error(f"--opponent must be self, random, idle or a classic AI "
                      f"({', '.join(classic_ais())})")
+    if config.past and config.opponent != "self":
+        parser.error("--past needs --opponent self")
+    if config.past and not (0 < config.past_share <= 1 and config.past_every >= 1):
+        parser.error("--past-share must be in (0, 1], --past-every at least 1")
+    if not 0 < config.keep <= 1:
+        parser.error("--keep must be in (0, 1]")
+    try:
+        reward_settings(config.rewards)
+    except ValueError as error:
+        parser.error(f"--rewards: {error}")
     if not 0 < config.opponent_share <= 1:
         parser.error("--opponent-share must be in (0, 1]")
     if config.trim not in TRIMS:

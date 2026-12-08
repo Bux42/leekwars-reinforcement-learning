@@ -199,11 +199,18 @@ static LwEntity *leek_of(environment *env, int team)
 static int start_fight(environment *env)
 {
     leekrl_build builds[2];
-    int team;
-    for (team = 0; team < 2; ++team)
+    int team, mirrored = 0;
+    /* Without mirrors, nothing is drawn for them: fights stay as they were. */
+    if (env->vec->options.mirror > 0)
+        mirrored = draw_unit(&env->rng) < env->vec->options.mirror;
+    for (team = 0; team < (mirrored ? 1 : 2); ++team)
         if (!choose_build(env, team, &builds[team]))
             return fail(env, vec_known_sides_wrong(env, team) ? "no such known build" :
                         "no random build", NULL);
+    if (mirrored) {
+        builds[1] = builds[0];
+        env->known[1] = env->known[0];
+    }
     env->redrawn = 0;
     for (;;) {
         LwEntity *a, *b;
@@ -1108,6 +1115,7 @@ leekrl_vec *leekrl_vec_create(const leekrl_vec_options *options,
         options->threads < 1 || !(options->known_probability >= 0) ||
         options->known_probability > 1 || !(options->semi_random >= 0) ||
         options->semi_random > 1 || (unsigned)options->trim > LEEKRL_TRIM_HARMFUL ||
+        !(options->mirror >= 0) || options->mirror > 1 ||
         !leekrl_reward_options_valid(&options->rewards) ||
         !buffers->floats || !buffers->legal || !buffers->legal_counts || !buffers->held ||
         !buffers->held_counts || !buffers->place || !buffers->symmetry || !buffers->rewards ||

@@ -37,7 +37,8 @@ class VecOptions(Structure):
                 ("skip_forced", c_int),
                 ("trim", c_int), ("face_enemy", c_int), ("repeat_moves", c_int),
                 ("sight", c_int),
-                ("builds", BuildOptions), ("rewards", RewardOptions), ("paired", c_int)]
+                ("builds", BuildOptions), ("rewards", RewardOptions), ("paired", c_int),
+                ("mirror", c_double)]
 
 
 class VecBuffers(Structure):

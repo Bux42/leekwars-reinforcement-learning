@@ -42,6 +42,8 @@ typedef struct {
     leekrl_reward_options rewards;
     int paired;               /* environments 2k and 2k + 1 start from the same seed: the same
                                * builds, map and random numbers, to compare players fairly */
+    double mirror;            /* chance that a fight is a mirror: team 1 gets team 0's build
+                               * (known or drawn), whatever its own known side */
 } leekrl_vec_options;
 
 /*
