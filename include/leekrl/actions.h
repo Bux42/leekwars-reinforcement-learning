@@ -165,6 +165,10 @@ leekrl_action_status leekrl_action_execute(struct LwFight *fight,
 
 const char *leekrl_action_status_string(leekrl_action_status status);
 
+/* The line of actions.c whose check last gave LEEKRL_ACTION_ENGINE_ERROR in the calling
+ * thread, or 0: many checks give it. */
+int leekrl_action_engine_error_line(void);
+
 #ifdef __cplusplus
 }
 #endif

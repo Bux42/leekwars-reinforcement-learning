@@ -19,6 +19,22 @@
 #include "lw_team.h"
 #include "lw_weapon.h"
 
+#if defined(_MSC_VER)
+#define ACTIONS_THREAD_LOCAL __declspec(thread)
+#else
+#define ACTIONS_THREAD_LOCAL __thread
+#endif
+
+/* The line of this file that last returned LEEKRL_ACTION_ENGINE_ERROR, in this thread:
+ * the same status comes from many checks. */
+static ACTIONS_THREAD_LOCAL int engine_error_line;
+#define ENGINE_ERROR (engine_error_line = __LINE__, LEEKRL_ACTION_ENGINE_ERROR)
+
+int leekrl_action_engine_error_line(void)
+{
+    return engine_error_line;
+}
+
 typedef struct {
     LwCell *target;
     LwWeapon *weapon;
@@ -139,7 +155,7 @@ leekrl_action_status leekrl_action_catalog_create_without(const int *excluded,
     weapons = lw_weapons_get_templates(&nw);
     chips = lw_chips_get_templates(&nc);
     if (nw < 0 || nc < 0 || (nw && !weapons) || (nc && !chips))
-        return LEEKRL_ACTION_ENGINE_ERROR;
+        return ENGINE_ERROR;
     n = (size_t)nw + (size_t)nc;
     if (n > SIZE_MAX / sizeof(*items)) return LEEKRL_ACTION_OUT_OF_MEMORY;
     if (n) {
@@ -148,7 +164,7 @@ leekrl_action_status leekrl_action_catalog_create_without(const int *excluded,
     }
     n = 0;
     for (i = 0; i < nw; ++i) {
-        if (!weapons[i]) { status = LEEKRL_ACTION_ENGINE_ERROR; goto done; }
+        if (!weapons[i]) { status = ENGINE_ERROR; goto done; }
         if (excluded_item(excluded, excluded_count, lw_weapon_get_id(weapons[i]))) continue;
         items[n].id = lw_weapon_get_id(weapons[i]);
         items[n].kind = LEEKRL_ACTION_WEAPON;
@@ -156,7 +172,7 @@ leekrl_action_status leekrl_action_catalog_create_without(const int *excluded,
         ++n;
     }
     for (i = 0; i < nc; ++i) {
-        if (!chips[i]) { status = LEEKRL_ACTION_ENGINE_ERROR; goto done; }
+        if (!chips[i]) { status = ENGINE_ERROR; goto done; }
         if (plant_only(chips[i], chips, nc) ||
             excluded_item(excluded, excluded_count, lw_chip_get_id(chips[i]))) continue;
         items[n].id = lw_chip_get_id(chips[i]);
@@ -353,7 +369,7 @@ static leekrl_action_status check_actor(LwFight *fight, LwEntity *actor)
     LwState *state = lw_fight_get_state(fight);
     if (!state || !lw_state_get_map(state) || !lw_entity_get_cell(actor) ||
         !lw_state_can_act(state, actor)) return LEEKRL_ACTION_INVALID_STATE;
-    return lw_state_get_fatal_error(state) ? LEEKRL_ACTION_ENGINE_ERROR : LEEKRL_ACTION_OK;
+    return lw_state_get_fatal_error(state) ? ENGINE_ERROR : LEEKRL_ACTION_OK;
 }
 
 static leekrl_action_status check_item(LwState *state, LwEntity *actor,
@@ -383,17 +399,17 @@ static leekrl_action_status check_item(LwState *state, LwEntity *actor,
             (int64_t)lw_entity_get_tp(actor) - equip < lw_weapon_get_cost(item->weapon))
             return LEEKRL_ACTION_ILLEGAL;
         item->attack = lw_weapon_get_attack(item->weapon);
-        if (!item->attack) return LEEKRL_ACTION_ENGINE_ERROR;
+        if (!item->attack) return ENGINE_ERROR;
     } else {
         item->chip = lw_entity_get_chip(actor, item_id);
         if (!item->chip) return LEEKRL_ACTION_ILLEGAL;
         item->attack = lw_chip_get_attack(item->chip);
-        if (!item->attack) return LEEKRL_ACTION_ENGINE_ERROR;
+        if (!item->attack) return ENGINE_ERROR;
         item->summon = lw_attack_get_effect_parameters_by_type(item->attack,
                                                                LW_EFFECT_TYPE_SUMMON);
         if ((item->summon || lw_chip_is_team_cooldown(item->chip)) &&
             (item->team < 0 || item->team >= state->n_teams || !state->teams[item->team]))
-            return LEEKRL_ACTION_ENGINE_ERROR;
+            return ENGINE_ERROR;
         if (((item->summon || lw_chip_get_cost(item->chip) > 0) &&
              lw_chip_get_cost(item->chip) > lw_entity_get_tp(actor)) ||
             lw_state_has_cooldown(state, actor, item->chip))
@@ -456,7 +472,7 @@ static leekrl_action_status check_target(LwState *state, LwEntity *actor, const 
                state->n_entities >= LW_STATE_MAX_ENTITIES ||
                state->teams[item->team]->n_entities >= LW_TEAM_MAX_ENTITIES ||
                state->order.n_leeks >= LW_ORDER_MAX_ENTITIES
-            ? LEEKRL_ACTION_ENGINE_ERROR : LEEKRL_ACTION_OK;
+            ? ENGINE_ERROR : LEEKRL_ACTION_OK;
     }
     if (item->chip &&
         (!lw_cell_is_walkable(target) ||
@@ -504,8 +520,8 @@ static leekrl_action_status resolve(LwFight *fight, LwEntity *actor,
     if (action->kind == LEEKRL_ACTION_MOVE) {
         int id = lw_cell_get_id(resolved->target), i;
         if (!routes->ready && !build_movement_routes(map, actor, routes))
-            return LEEKRL_ACTION_ENGINE_ERROR;
-        if (id < 0 || id >= map->nb_cells) return LEEKRL_ACTION_ENGINE_ERROR;
+            return ENGINE_ERROR;
+        if (id < 0 || id >= map->nb_cells) return ENGINE_ERROR;
         resolved->path_length = routes->distance[id];
         if (resolved->path_length <= 0) return LEEKRL_ACTION_ILLEGAL;
         for (i = resolved->path_length - 1; i >= 0; --i) {
@@ -984,7 +1000,7 @@ static leekrl_action_status catalog_mask(const leekrl_action_catalog *catalog,
     from = lw_entity_get_cell(actor);
     memset(mask, 0, catalog->count);
     mask[0] = 1;
-    if (!build_movement_routes(map, actor, &routes)) return LEEKRL_ACTION_ENGINE_ERROR;
+    if (!build_movement_routes(map, actor, &routes)) return ENGINE_ERROR;
     for (i = 1; i < routes.n_reached; ++i) {
         const LwCell *cell = &map->cells[routes.reached[i]];
         mask[catalog->move[cell->y - from->y + LEEKRL_MAX_MOVE_DISTANCE]
@@ -1082,7 +1098,7 @@ leekrl_action_status leekrl_action_execute(LwFight *fight, LwEntity *actor,
     case LEEKRL_ACTION_WEAPON:
         if (lw_entity_get_weapon(actor) != resolved.weapon &&
             !lw_state_set_weapon(state, actor, resolved.weapon))
-            return LEEKRL_ACTION_ENGINE_ERROR;
+            return ENGINE_ERROR;
         result = lw_state_use_weapon(state, actor, resolved.target);
         break;
     case LEEKRL_ACTION_EQUIP:
@@ -1100,7 +1116,7 @@ leekrl_action_status leekrl_action_execute(LwFight *fight, LwEntity *actor,
         return LEEKRL_ACTION_INVALID_ARGUMENT;
     }
     *engine_result = result;
-    if (result <= 0 || lw_state_get_fatal_error(state)) return LEEKRL_ACTION_ENGINE_ERROR;
+    if (result <= 0 || lw_state_get_fatal_error(state)) return ENGINE_ERROR;
     return LEEKRL_ACTION_OK;
 }
 

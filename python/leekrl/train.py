@@ -91,6 +91,10 @@ class Config:
     # Share of the decisions learned from at each update: those whose advantage is the
     # farthest from the mean (Straka et al. 2026, Generals.io). 1 learns from all.
     keep: float = 1.0
+    # An average of the weights, kept beside them: at each update it moves this share of the
+    # way toward them, 1 - ema (0.999: about the last 1,000 updates). Saved with each
+    # checkpoint as checkpoint_<update>_ema.pt, which plays like any checkpoint. 0: none.
+    ema: float = 0.0
     # Run
     device: str = "auto"           # auto: cuda if available, else cpu
     torch_threads: int = 8
@@ -469,10 +473,12 @@ class Stopper:
 
 
 def save(path, model, optimizer, config, step, details, decisions, fights):
+    """A checkpoint; without optimizer (the average of the weights), one that only plays."""
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp")
     torch.save({"model": model.state_dict(), "settings": model.settings,
-                "optimizer": optimizer.state_dict(), "config": asdict(config),
+                "optimizer": optimizer.state_dict() if optimizer else {},
+                "config": asdict(config),
                 "update": step, "decisions": decisions, "fights": fights, **details},
                temporary)
     os.replace(temporary, path)
@@ -525,6 +531,15 @@ def train(config, folder=None):
         for group in optimizer.param_groups:
             group["lr"] = config.learning_rate
         start, decisions, fights.total = data["update"], data["decisions"], data["fights"]
+    average = None
+    if config.ema:
+        # From the average saved with the checkpoint resumed, if any, else from its weights.
+        average = copy.deepcopy(model).eval().requires_grad_(False)
+        kept = Path(config.resume).with_name(Path(config.resume).stem + "_ema.pt") \
+            if config.resume else None
+        if kept is not None and kept.is_file():
+            average.load_state_dict(torch.load(kept, map_location=device,
+                                               weights_only=True)["model"])
     log = Log(config, folder, details)
     opponents = [name for name in config.eval_opponents.split(",") if name]
     players = [opponent(name, device, env.data_hash, config.face_enemy) for name in opponents]
@@ -548,9 +563,26 @@ def train(config, folder=None):
                 began = time.perf_counter()
                 before = fights.total
                 rollout.trained[:] = True
-                rewards = collect(env, model, rollout, config, generator, fights, against)
+                try:
+                    rewards = collect(env, model, rollout, config, generator, fights, against)
+                except RuntimeError as error:
+                    # A fight the environment cannot go on with: rare, it must not end a
+                    # run. Every fight starts again, and this update is skipped.
+                    print(f"update {step}: {error}; every fight starts again", flush=True)
+                    with open(folder / "errors.txt", "a", encoding="utf8") as file:
+                        file.write(f"update {step}: {error}\n")
+                    env.reset()
+                    continue
                 collected = time.perf_counter()
                 result = update(model, optimizer, rollout, config, generator)
+                if average is not None:
+                    with torch.no_grad():
+                        for mean, now in zip(average.state_dict().values(),
+                                             model.state_dict().values()):
+                            if mean.is_floating_point():
+                                mean.lerp_(now, 1 - config.ema)
+                            else:
+                                mean.copy_(now)
                 ended = time.perf_counter()
                 decisions += config.steps * config.envs
                 metrics = {f"ppo/{name}": value for name, value in asdict(result).items()}
@@ -581,6 +613,9 @@ def train(config, folder=None):
                 if config.save_every and (step % config.save_every == 0 or last):
                     save(folder / f"checkpoint_{step:06d}.pt", model, optimizer, config, step,
                          details, decisions, fights.total)
+                    if average is not None:
+                        save(folder / f"checkpoint_{step:06d}_ema.pt", average, None, config,
+                             step, details, decisions, fights.total)
                 if config.peek_every and (step % config.peek_every == 0 or last):
                     # The same maps and builds each time, to compare.
                     from . import peek
@@ -624,6 +659,8 @@ def parse(arguments=None):
         parser.error("--past-share must be in (0, 1], --past-every at least 1")
     if not 0 < config.keep <= 1:
         parser.error("--keep must be in (0, 1]")
+    if not 0 <= config.ema < 1:
+        parser.error("--ema must be in [0, 1)")
     try:
         reward_settings(config.rewards)
     except ValueError as error:

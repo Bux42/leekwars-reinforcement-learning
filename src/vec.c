@@ -453,9 +453,15 @@ static int advance(environment *env)
             if (!lw_entity_is_dead(actor) && !lw_state_is_finished(&env->state)) {
                 leekrl_action_status status = leekrl_action_catalog_trimmed_mask(
                     vec->catalog, &env->fight, actor, vec->options.trim, legal);
-                if (status != LEEKRL_ACTION_OK)
-                    return fail(env, "cannot compute the mask",
-                                leekrl_action_status_string(status));
+                if (status != LEEKRL_ACTION_OK) {
+                    char detail[320];
+                    int fatal = lw_state_get_fatal_error(&env->state);
+                    snprintf(detail, sizeof(detail), "%s (actions.c:%d)%s%s",
+                             leekrl_action_status_string(status),
+                             leekrl_action_engine_error_line(), fatal ? ", " : "",
+                             fatal ? lw_state_get_fatal_error_message(&env->state) : "");
+                    return fail(env, "cannot compute the mask", detail);
+                }
                 if (vec->options.sight) find_sight(env, actor, legal);
                 if (env->moved == actor)
                     memset(legal + 1, 0, LEEKRL_MOVE_ACTION_COUNT);
