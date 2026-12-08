@@ -312,6 +312,9 @@ def main():
     parser.add_argument("--greedy", action="store_true",
                         help="the network takes its likeliest action instead of sampling")
     parser.add_argument("--known-probability", type=float, default=0.1)
+    parser.add_argument("--mirror", type=float, default=0.0,
+                        help="chance of a mirror fight, one build on both sides (the run's own "
+                             "share is not used); --builds with two names never mirrors")
     parser.add_argument("--builds", metavar="NAMES",
                         help="known builds, separated by commas: one for both sides, two for "
                              "agent 1 then agent 2, more for each side to draw among them")
@@ -335,6 +338,7 @@ def main():
         title, out = "untrained network", options.out or ROOT / "runs" / "peek.html"
         settings = {}
     settings["known_probability"] = options.known_probability
+    settings["mirror"] = options.mirror
     if options.trim:
         settings["trim"] = options.trim
     known = load_known_builds()

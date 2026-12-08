@@ -200,8 +200,10 @@ static int start_fight(environment *env)
 {
     leekrl_build builds[2];
     int team, mirrored = 0;
-    /* Without mirrors, nothing is drawn for them: fights stay as they were. */
-    if (env->vec->options.mirror > 0)
+    /* Without mirrors, nothing is drawn for them: fights stay as they were. A side given its
+     * build (known_sides, or the environment's own sides) keeps it. */
+    int fixed = env->sides[1] ? env->sides[1] : env->vec->options.known_sides[1];
+    if (env->vec->options.mirror > 0 && !fixed)
         mirrored = draw_unit(&env->rng) < env->vec->options.mirror;
     for (team = 0; team < (mirrored ? 1 : 2); ++team)
         if (!choose_build(env, team, &builds[team]))
