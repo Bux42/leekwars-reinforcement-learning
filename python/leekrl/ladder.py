@@ -6,7 +6,8 @@ Players: classic AIs by name (leekwars-algos-c, see vec.classic_ais), with other
 base{key=value,...} (planner{threat=1,candidates=12}), random, idle, or
 networks as run:update or a checkpoint's path; a network plays as in training, sampling its
 actions, or with /greedy its likeliest ones (grid-1:12000/greedy). /search64 makes it search
-with 64 simulations before each decision (see search.py); /nowaste forbids it to end its turn
+with 64 simulations before each decision (see search.py; /rawsearch64 without adding the score
+of lives to values, as searches did before); /nowaste forbids it to end its turn
 or equip while a cast is legal, to measure what the TP it leaves costs.
 
 Every pair plays fights drawn as in training (known builds for 10% of the sides, half of the
@@ -47,14 +48,16 @@ class Player:
     def __init__(self, name, device):
         self.name = name
         base, self.greedy, self.simulations, self.no_waste = name, False, 0, False
+        self.raw_search = False
         while True:
-            search = re.fullmatch(r"(.+)/search(\d+)", base)
+            search = re.fullmatch(r"(.+)/(raw)?search(\d+)", base)
             if base.endswith("/greedy"):
                 base, self.greedy = base[:-len("/greedy")], True
             elif base.endswith("/nowaste"):
                 base, self.no_waste = base[:-len("/nowaste")], True
             elif search:
-                base, self.simulations = search.group(1), int(search.group(2))
+                base, self.simulations = search.group(1), int(search.group(3))
+                self.raw_search = bool(search.group(2))
             else:
                 break
         if "{" in base:
@@ -70,7 +73,8 @@ class Player:
         self.search = None
         if self.simulations:
             from .search import Search
-            self.search = Search(self.model, simulations=self.simulations)
+            self.search = Search(self.model, simulations=self.simulations,
+                                 score=not self.raw_search)
         if self.no_waste:
             kinds = torch.from_numpy(action_table()[:, 0].astype(np.int64))
             self.kinds = kinds.to(next(self.model.parameters()).device)
@@ -140,7 +144,8 @@ def elo(names, results, anchor=0):
     return rating + 1000, error
 
 
-def play(players, fights, seed, device, references=0, known_probability=None, mirror=None):
+def play(players, fights, seed, device, references=0, known_probability=None, mirror=None,
+         builds=None):
     """Each pair of players, or with references, only the pairs where one of the first
     references players is. Returns [(a, b, wins, losses, draws)]."""
     pairs = [(a, b) for a in range(len(players)) for b in range(a + 1, len(players))
@@ -156,9 +161,16 @@ def play(players, fights, seed, device, references=0, known_probability=None, mi
         settings["known_probability"] = known_probability
     if mirror is not None:
         settings["mirror"] = mirror
+    known = load_known_builds()
+    if builds:
+        # Known builds by name: one for both sides, or one per side.
+        names = [name for name, _, _ in known]
+        missing = [name for name in builds if name not in names]
+        if missing:
+            raise ValueError(f"unknown builds: {', '.join(missing)}")
+        settings["known_sides"] = (names.index(builds[0]), names.index(builds[-1]))
     generator = torch.Generator().manual_seed(seed)
     winner = np.full(envs, -2)
-    known = load_known_builds()
     # Fights 2m and 2m + 1 of a pair: the same builds, map and random numbers, sides swapped.
     with VecEnv(envs, threads=THREADS, seed=seed, known_builds=known, paired=True,
                 **settings) as env:
@@ -201,6 +213,8 @@ def main(arguments=None):
     parser.add_argument("--known-probability", type=float,
                         help="chance of a known build for each side (training's by default); "
                              "1 for the strongest builds only, whose fights last longer")
+    parser.add_argument("--builds", metavar="NAMES",
+                        help="known builds by name: one for both sides, or two (team 0, team 1)")
     parser.add_argument("--mirror", type=float,
                         help="chance of a mirror fight, the same build on both sides (0 by "
                              "default); 1 for mirrors only, where only skill tells players "
@@ -213,7 +227,9 @@ def main(arguments=None):
     players = [Player(name, options.device) for name in references + options.players]
     began = time.perf_counter()
     results = play(players, options.fights, options.seed, options.device, len(references),
-                   options.known_probability, options.mirror)
+                   options.known_probability, options.mirror,
+                   [name.strip() for name in options.builds.split(",") if name.strip()]
+                   if options.builds else None)
     names = [p.name for p in players]
     rating, error = elo(names, [(a, b, (w + d / 2) / (w + l + d), w + l + d)
                                 for a, b, w, l, d in results])

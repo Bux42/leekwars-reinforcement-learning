@@ -657,6 +657,11 @@ def parse(arguments=None):
         parser.error("--past needs --opponent self")
     if config.past and not (0 < config.past_share <= 1 and config.past_every >= 1):
         parser.error("--past-share must be in (0, 1], --past-every at least 1")
+    # Checked now: a missing one would only fail when drawn, deep into the run.
+    missing = [name for name in config.past.split(",") if name and name not in SCRIPTED
+               and not reference_path(name).is_file()]
+    if missing:
+        parser.error(f"--past: no checkpoint for {', '.join(missing)}")
     if not 0 < config.keep <= 1:
         parser.error("--keep must be in (0, 1]")
     if not 0 <= config.ema < 1:

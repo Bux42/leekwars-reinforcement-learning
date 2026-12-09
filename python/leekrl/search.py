@@ -36,6 +36,26 @@ DECISION, STOPPED, OVER = (BRANCH_STATUSES.index(name) for name in ("decision", 
                                                                       "over"))
 
 
+def score_of(floats):
+    """The score of lives of specs/Rewards.md (difference between the teams, for the acting
+    entity's team), from observations: 0.30 x life / total life + 0.10 per leek, 0.01 + 0.01 x
+    life / total life per summon. The rewards count total life against the one at the start
+    of the fight, which observations do not give: equal here, so erosion and vitality are
+    left out."""
+    from .model import ENTITIES, ENTITY_SIZE, ENTITY_START
+    blocks = floats[:, ENTITY_START:ENTITY_START + ENTITIES * ENTITY_SIZE].reshape(
+        len(floats), ENTITIES, ENTITY_SIZE).astype(np.float64)
+    present, ally, leek, life = blocks[:, :, 0] > 0, blocks[:, :, 1] > 0, \
+        blocks[:, :, 2] > 0, blocks[:, :, 16]
+    worth = np.where(leek, 0.30 * life + 0.10, 0.01 + 0.01 * life) * present
+    return (np.where(ally, worth, -worth)).sum(1)
+
+
+# What an ended fight is worth to the winner, on the scale of value + score: the win and,
+# roughly, the score it ends with (most of a leek's life share, and its total life).
+WON = 1.2
+
+
 def pointer(array, kind):
     return array.ctypes.data_as(ctypes.POINTER(kind))
 
@@ -45,8 +65,13 @@ class Search:
     c weighs the priors against the values found, fpu lowers the value of unvisited
     children."""
 
-    def __init__(self, model, simulations=64, c=1.5, fpu=0.1):
+    def __init__(self, model, simulations=64, c=1.5, fpu=0.1, score=True):
+        """score: add to each value the score of lives of the decision it values (see
+        score_of). The value head learns returns shaped by that score, which are the
+        outcome minus the score at the decision: without it, values of decisions where more
+        damage has been dealt are too low by that damage."""
         self.model, self.simulations, self.c, self.fpu = model, simulations, c, fpu
+        self.score = score
         self.settings = model.settings
         self.device = next(model.parameters()).device
         self._lib = library()
@@ -73,6 +98,8 @@ class Search:
         counts = legal.sizes.numpy().astype(np.int32)
         teams = env.team[rows].astype(np.int32)
         values = value.double().cpu().numpy()
+        if self.score:
+            values = values + score_of(env.floats[rows])
         values = np.where(teams == 0, values, -values)
         symmetries = np.repeat(env.symmetry[rows], counts)
         actions = original[symmetries, legal.actions.cpu().numpy()].astype(np.int32)
@@ -109,8 +136,9 @@ class Search:
             values = np.zeros(n)
             over = status == OVER
             winners = branches.winner[:n]
+            won = WON if self.score else 1.0
             values[over] = np.where(winners[over] < 0, 0.0,
-                                    np.where(winners[over] == 0, 1.0, -1.0))
+                                    np.where(winners[over] == 0, won, -won))
             decided = np.flatnonzero(~over)
             grow = np.zeros(n, np.uint8)
             new_teams, new_counts = np.zeros(n, np.int32), np.zeros(n, np.int32)
