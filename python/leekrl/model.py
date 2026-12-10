@@ -428,13 +428,18 @@ class TargetHead(nn.Module):
 class Policy(nn.Module):
     def __init__(self, actions, floats, branch=128, hidden=256, mask_input=True,
                  head="flat", layers=2, sight=False, entities="flat", map="sum",
-                 grid_channels=32, grid_layers=3, items="names"):
+                 grid_channels=32, grid_layers=3, items="names", value_bins=0,
+                 value_low=-2.0, value_high=2.0):
+        """value_bins: 0 for a value of one number, else a distribution over that many values
+        evenly spread from value_low to value_high (HL-Gauss, see ppo.hl_gauss_loss): the
+        value is its mean."""
         super().__init__()
         self.settings = {"actions": actions, "floats": floats, "branch": branch,
                          "hidden": hidden, "mask_input": mask_input, "head": head,
                          "layers": layers, "sight": sight, "entities": entities, "map": map,
                          "grid_channels": grid_channels, "grid_layers": grid_layers,
-                         "items": items}
+                         "items": items, "value_bins": value_bins, "value_low": value_low,
+                         "value_high": value_high}
         # A vector per (cell, category) for obstacles and entities, and one per position
         # on the map: together they say as much as the whole map.
         self.map = nn.EmbeddingBag(MAP_CELLS * HELD, branch, mode="sum")
@@ -488,7 +493,11 @@ class Policy(nn.Module):
                                      item_size=self.items.size if self.items else 0)
         else:
             raise ValueError(f"unknown head {head!r}")
-        self.value = nn.Linear(hidden, 1)
+        self.value = nn.Linear(hidden, value_bins or 1)
+        if value_bins:
+            self.register_buffer("value_support",
+                                 torch.linspace(value_low, value_high, value_bins),
+                                 persistent=False)
         # A network made before some actions existed (they come last) never takes them.
         self.partial = actions < len(action_table())
         nn.init.normal_(self.map.weight, std=0.1)
@@ -568,8 +577,9 @@ class Policy(nn.Module):
         both = self.equipment(torch.relu(blocks @ equipment))
         return [both[:, 0], both[:, 1]]
 
-    def forward(self, inputs):
-        """Returns distribution and value."""
+    def forward(self, inputs, value_logits=False):
+        """Returns distribution and value, and with value_logits those of the value's
+        distribution (None for a value of one number)."""
         legal, unknown = inputs.legal, None
         if self.partial:
             # Actions this network does not know: as if they were not legal.
@@ -585,4 +595,12 @@ class Policy(nn.Module):
             logits = self.policy(hidden, inputs)
         if unknown is not None:
             logits = logits.masked_fill(unknown, -1e9)
-        return Distribution(logits, legal), self.value(hidden).squeeze(1)
+        out = self.value(hidden)
+        if self.settings["value_bins"]:
+            value = (torch.softmax(out.float(), 1) * self.value_support).sum(1)
+            bins = out
+        else:
+            value, bins = out.squeeze(1), None
+        if value_logits:
+            return Distribution(logits, legal), value, bins
+        return Distribution(logits, legal), value

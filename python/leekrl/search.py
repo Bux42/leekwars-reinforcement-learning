@@ -56,6 +56,101 @@ def score_of(floats):
 WON = 1.2
 
 
+class Lookahead:
+    """A player that looks one decision ahead, for every legal action at once: each action is
+    played on a copy of the fight (all of a decision's copies with the same random numbers),
+    and the network values where it leads, the score of lives added (see Search). The
+    action played is the best by
+
+        log-probability of the network + beta x value, normalized over the decision to [0, 1]
+
+    as Gumbel AlphaZero's improved policy with completed values (Danihelka et al. 2022), every
+    action visited once; their default weighs values by 51 then. One batched evaluation per
+    decision instead of a simulation after another: far cheaper than Search."""
+
+    def __init__(self, model, beta=51.0, chunk=2048):
+        self.model, self.beta, self.chunk = model, beta, chunk
+        self.settings = model.settings
+        self.device = next(model.parameters()).device
+
+    def parameters(self):
+        return self.model.parameters()
+
+    def improved(self, env, rows, generator):
+        """For some rows: the flat legal actions (as in env.legal_actions), their rows, the
+        network's log-probabilities, and the normalized values of where they lead."""
+        from .train import inputs
+        rows = np.asarray(rows)
+        with torch.no_grad():
+            seen = inputs(env, self.device, rows)
+            distribution, _ = self.model(seen)
+        log_probs = distribution.log_probs.float().cpu().numpy()
+        counts = seen.legal.sizes.numpy().astype(np.int64)
+        turned = seen.legal.actions.cpu().numpy()
+        owner = np.repeat(np.arange(len(rows)), counts)
+        original = env.original_actions()
+        paths = original[env.symmetry[rows][owner], turned].astype(np.int32)
+        seeds = torch.randint(1, 2 ** 62, (len(rows),), generator=generator,
+                              dtype=torch.int64).numpy().astype(np.uint64)[owner]
+        branches = env.branch_flat(rows[owner], np.arange(len(paths) + 1, dtype=np.int32),
+                                   paths, seeds)
+        n = len(paths)
+        status, winner = branches.status[:n], branches.winner[:n]
+        team = env.team[rows][owner].astype(np.int32)
+        values = np.zeros(n)
+        over = status == OVER
+        values[over] = np.where(winner[over] < 0, 0.0,
+                                np.where(winner[over] == team[over], WON, -WON))
+        decided = np.flatnonzero(status == DECISION)
+        for start in range(0, len(decided), self.chunk):
+            part = decided[start:start + self.chunk]
+            with torch.no_grad():
+                _, value = self.model(inputs(branches, self.device, part))
+            found = value.double().cpu().numpy() + score_of(branches.floats[part])
+            values[part] = np.where(branches.team[part] == team[part], found, -found)
+        stopped = np.flatnonzero(status == STOPPED)
+        values[stopped] = np.nan                       # rare: valued as the decision's worst
+        # Normalized over each decision to [0, 1].
+        low = np.full(len(rows), np.inf)
+        high = np.full(len(rows), -np.inf)
+        np.minimum.at(low, owner, np.nan_to_num(values, nan=np.inf))
+        np.maximum.at(high, owner, np.nan_to_num(values, nan=-np.inf))
+        span = np.where(high > low, high - low, 1.0)
+        normalized = np.nan_to_num((values - low[owner]) / span[owner], nan=0.0)
+        legal_flat = take_rows(env, rows)
+        return legal_flat, owner, log_probs, normalized
+
+    def choose(self, env, rows, generator):
+        legal_flat, owner, log_probs, normalized = self.improved(env, rows, generator)
+        score = log_probs + self.beta * normalized
+        best = np.full(len(rows), -np.inf)
+        np.maximum.at(best, owner, score)
+        first = np.full(len(rows), -1)
+        for i in np.flatnonzero(score == best[owner])[::-1]:
+            first[owner[i]] = i
+        return legal_flat[first].astype(np.int64)
+
+
+def improved_policy(owner, log_probs, normalized, beta):
+    """Gumbel AlphaZero's improved policy, every action visited once: over each decision
+    (owner), softmax of log-probability + beta x normalized value. Flat like its inputs."""
+    score = log_probs + beta * normalized
+    decisions = int(owner.max()) + 1 if len(owner) else 0
+    best = np.full(decisions, -np.inf)
+    np.maximum.at(best, owner, score)
+    weights = np.exp(score - best[owner])
+    total = np.zeros(decisions)
+    np.add.at(total, owner, weights)
+    return weights / total[owner]
+
+
+def take_rows(env, rows):
+    """The flat legal actions of some rows, as env.legal_actions holds them."""
+    from .vec import take
+    actions, _ = take(env.legal_actions, env.legal_counts, rows)
+    return actions
+
+
 def pointer(array, kind):
     return array.ctypes.data_as(ctypes.POINTER(kind))
 
@@ -167,6 +262,67 @@ class Search:
         best = np.zeros(n, np.int32)
         lib.leekrl_search_best(trees, pointer(best, ctypes.c_int32))
         return self.turned(env)[env.symmetry[rows], best].astype(np.int64)
+
+    def root_stats(self, tree):
+        """Mean values (for the team deciding at the root) and priors of a root's edges, in
+        the order of root()."""
+        capacity = 1 << 15
+        means, priors = np.zeros(capacity), np.zeros(capacity, np.float32)
+        count = self._lib.leekrl_search_root_stats(self._trees, tree,
+                                                   pointer(means, ctypes.c_double),
+                                                   pointer(priors, ctypes.c_float), capacity)
+        if count < 0:
+            raise IndexError(f"no tree {tree}")
+        return means[:count], priors[:count]
+
+    def gumbel(self, tree, c_visit=50.0, c_scale=0.1):
+        """The improved policy of Gumbel AlphaZero at a root (Danihelka et al. 2022, scales of
+        mctx): softmax of log-prior + (c_visit + most visits) x c_scale x completed value,
+        normalized over the root. Unvisited actions are valued at the visits' mean value:
+        they keep their prior's share, and only what the search found moves the policy."""
+        actions, visits = self.root(tree)
+        means, priors = self.root_stats(tree)
+        visited = visits > 0
+        mixed = (visits * means)[visited].sum() / visits[visited].sum() if visited.any() \
+            else float(means.mean())
+        q = np.where(visited, means, mixed)
+        span = q.max() - q.min()
+        normalized = (q - q.min()) / span if span > 0 else np.zeros_like(q)
+        logits = np.log(np.maximum(priors.astype(np.float64), 1e-12)) + \
+            (c_visit + visits.max()) * c_scale * normalized
+        weights = np.exp(logits - logits.max())
+        return actions, weights / weights.sum()
+
+    def targets(self, env, rows, temperature=1.0, gumbel=False, scale=0.1):
+        """After choose(env, rows, ...): each row's visits at its root, as shares, over its
+        legal actions in the order of env.legal_actions (flat, row after row). Visits are
+        raised to 1 / temperature first; temperature 0 keeps only the most visited action,
+        the one the search plays (the first one on ties). With gumbel, the improved policy
+        of gumbel() instead, values weighed by scale."""
+        rows = np.asarray(rows)
+        original = env.original_actions()
+        legal, counts = take_rows(env, rows), env.legal_counts[rows].astype(np.int64)
+        result = np.zeros(len(legal))
+        start = 0
+        for tree, row in enumerate(rows):
+            mine = original[env.symmetry[row], legal[start:start + counts[tree]]]
+            actions, visits = self.gumbel(tree, c_scale=scale) if gumbel else self.root(tree)
+            seen = dict(zip(actions.tolist(), visits.tolist()))
+            share = np.array([seen.get(int(a), 0) for a in mine], np.float64)
+            if gumbel:
+                pass
+            elif temperature <= 0:
+                best = np.zeros_like(share)
+                if share.max() > 0:
+                    best[int(np.argmax(share))] = 1.0
+                share = best
+            elif temperature != 1:
+                share = share ** (1.0 / temperature)
+            total = share.sum()
+            result[start:start + counts[tree]] = share / total if total > 0 else \
+                1.0 / max(counts[tree], 1)
+            start += counts[tree]
+        return result
 
     def root(self, tree):
         """Actions (catalog indices) and visits of the root of a tree of the last choice."""

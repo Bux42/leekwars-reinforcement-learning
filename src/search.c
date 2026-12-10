@@ -232,6 +232,21 @@ void leekrl_search_best(const leekrl_search *search, int32_t *actions)
     }
 }
 
+int leekrl_search_root_stats(const leekrl_search *search, int index, double *means,
+                            float *priors, int capacity)
+{
+    const node *n;
+    int k;
+    if (!search || index < 0 || index >= search->n_trees) return -1;
+    n = &search->nodes[search->trees[index].root];
+    if (n->count > capacity) return -1;
+    for (k = 0; k < n->count; ++k) {
+        means[k] = search->edges[n->first + k].mean;
+        priors[k] = search->edges[n->first + k].prior;
+    }
+    return n->count;
+}
+
 int leekrl_search_root(const leekrl_search *search, int index, int32_t *actions,
                        int32_t *visits, int capacity)
 {

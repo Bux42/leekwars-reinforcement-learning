@@ -118,6 +118,8 @@ def _declare(library):
                                          POINTER(c_double), POINTER(c_int32), POINTER(c_int32),
                                          POINTER(c_float)]),
         "leekrl_search_best": (None, [c_void_p, POINTER(c_int32)]),
+        "leekrl_search_root_stats": (c_int, [c_void_p, c_int, POINTER(c_double),
+                                             POINTER(c_float), c_int]),
         "leekrl_search_root": (c_int, [c_void_p, c_int, POINTER(c_int32), POINTER(c_int32),
                                        c_int]),
         "leekrl_vec_recorded_actions": (c_int, [c_void_p, c_int]),

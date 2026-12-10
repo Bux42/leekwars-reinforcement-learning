@@ -73,6 +73,10 @@ class Config:
     grid_channels: int = 32        # of the grid's convolutions
     grid_layers: int = 3
     items: str = "names"           # names (one vector each) or described (from the game data)
+    # 0: a value of one number; else a distribution over that many values (HL-Gauss, see
+    # ppo.hl_gauss_loss), whose cross-entropy is far larger than a squared error: lower
+    # value_weight with it.
+    value_bins: int = 0
     # flat (one output per action), pair (item x cell), or target (a small network that
     # sees the situation, the item and the target cell)
     head: str = "target"
@@ -95,6 +99,28 @@ class Config:
     # way toward them, 1 - ema (0.999: about the last 1,000 updates). Saved with each
     # checkpoint as checkpoint_<update>_ema.pt, which plays like any checkpoint. 0: none.
     ema: float = 0.0
+    # Learning from a lookahead (see search.Lookahead): on this share of the decisions, every
+    # legal action is played on a copy of the fight and valued; the network learns toward the
+    # improved policy (log-probabilities + look_beta x normalized values), weighed by
+    # look_weight. The actions played stay the network's own. 0: none.
+    look_share: float = 0.0
+    look_beta: float = 51.0
+    look_weight: float = 1.0       # also weighs the search's visits, below
+    # Learning from a tree search (see search.Search): at the first decision of each update,
+    # this share of the environments searches with search_simulations; the network learns
+    # toward the visits of each root, weighed by look_weight. Its actions stay its own. 0: none.
+    search_simulations: int = 0
+    search_rows: float = 0.5
+    # Visits raised to 1 / temperature as targets; 0: only the most visited action, the one
+    # the search plays. With few simulations, visits are flatter than the network's own policy.
+    search_temperature: float = 1.0
+    # visits (raised to 1 / temperature), or gumbel: Gumbel AlphaZero's improved policy, the
+    # network's own where the search found nothing (see search.Search.gumbel).
+    search_target: str = "visits"
+    search_scale: float = 0.02     # gumbel: how far values move the policy (mctx: 0.1)
+    # Learn only where the search's target disagrees with the network's likeliest action:
+    # elsewhere, targets only push the policy's sharpness around.
+    search_disagreements: bool = False
     # Run
     device: str = "auto"           # auto: cuda if available, else cpu
     torch_threads: int = 8
@@ -113,6 +139,11 @@ class Config:
     peek_every: int = 0            # updates between pages showing fights, 0 to disable
     peek_fights: int = 2
     resume: str = ""               # checkpoint to continue from
+    # A new run starting from the weights of a checkpoint that fit this network (by name and
+    # shape), the others as initialized; init_skip leaves out parameters whose names start
+    # with one of these, separated by commas (value: a fresh value head).
+    init: str = ""
+    init_skip: str = ""
     wandb: str = "disabled"        # disabled, offline or online
     wandb_project: str = "leekwars-rl"
 
@@ -276,7 +307,14 @@ def collect(env, model, rollout, config, generator, fights, against=None):
     device = next(model.parameters()).device
     parts = np.zeros(len(REWARD_PARTS))
     opponent_fights, opponent_wins = 0, 0.0
-    spent = dict.fromkeys(("network", "opponent", "environment"), 0.0)
+    spent = dict.fromkeys(("network", "opponent", "look", "environment"), 0.0)
+    looker = searcher = None
+    if config.look_share > 0:
+        from .search import Lookahead, improved_policy
+        looker = Lookahead(model, beta=config.look_beta)
+    if config.search_simulations > 0:
+        from .search import Search
+        searcher = Search(model, simulations=config.search_simulations)
     share = config.past_share
     if against is None and config.opponent != "self":
         against, share = config.opponent, config.opponent_share
@@ -301,6 +339,47 @@ def collect(env, model, rollout, config, generator, fights, against=None):
                 actions[rows] = chosen(against, env, rows, generator)
             rollout.trained[t] = ~other
         spent["opponent"] += time.perf_counter() - began
+        began = time.perf_counter()
+        if looker is not None:
+            drawn = torch.rand(env.envs, generator=generator, dtype=torch.float64).numpy()
+            rows = np.flatnonzero((drawn < config.look_share) & rollout.trained[t])
+            if len(rows):
+                _, owner, log_probs, normalized = looker.improved(env, rows, generator)
+                policy = improved_policy(owner, log_probs, normalized, config.look_beta)
+                # Where those rows' legal actions are among all of them.
+                counts = env.legal_counts.astype(np.int64)
+                starts = np.cumsum(counts) - counts
+                mine = counts[rows]
+                where = np.repeat(starts[rows] - (np.cumsum(mine) - mine), mine) + \
+                    np.arange(mine.sum())
+                full = np.zeros(len(env.legal_actions), np.float32)
+                full[where] = policy
+                rollout.save_targets(t, rows, full)
+        if searcher is not None and t == 0:
+            drawn = torch.rand(env.envs, generator=generator, dtype=torch.float64).numpy()
+            rows = np.flatnonzero((drawn < config.search_rows) & rollout.trained[t])
+            if len(rows):
+                searcher.choose(env, rows, generator)
+                counts = env.legal_counts.astype(np.int64)
+                starts = np.cumsum(counts) - counts
+                mine = counts[rows]
+                where = np.repeat(starts[rows] - (np.cumsum(mine) - mine), mine) + \
+                    np.arange(mine.sum())
+                full = np.zeros(len(env.legal_actions), np.float32)
+                full[where] = searcher.targets(env, rows, config.search_temperature,
+                                               gumbel=config.search_target == "gumbel",
+                                               scale=config.search_scale)
+                if config.search_disagreements:
+                    # Where the target's likeliest action is the network's own, nothing.
+                    best = distribution.best().numpy()
+                    keep = np.array([starts[r] + int(np.argmax(full[starts[r]:starts[r] + counts[r]]))
+                                     != best[r] for r in rows], bool)
+                    for r in rows[~keep]:
+                        full[starts[r]:starts[r] + counts[r]] = 0
+                    rows = rows[keep]
+                if len(rows):
+                    rollout.save_targets(t, rows, full)
+        spent["look"] += time.perf_counter() - began
         began = time.perf_counter()
         env.step(actions)
         spent["environment"] += time.perf_counter() - began
@@ -509,7 +588,7 @@ def train(config, folder=None):
     model = Policy(env.actions, env.float_count, config.branch, config.hidden,
                    config.mask_input, config.head, config.layers, config.sight,
                    config.entities, config.map, config.grid_channels,
-                   config.grid_layers, config.items).to(device)
+                   config.grid_layers, config.items, config.value_bins).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=config.learning_rate, eps=1e-5,
                                  fused=True)
     start = decisions = 0
@@ -519,6 +598,7 @@ def train(config, folder=None):
         # What older ones do not say.
         settings = {"layers": 2, "sight": False, "entities": "flat", "map": "sum",
                     "grid_channels": 32, "grid_layers": 3, "items": "names",
+                    "value_bins": 0, "value_low": -2.0, "value_high": 2.0,
                     **data["settings"]}
         if data["data_hash"] != env.data_hash or settings != model.settings:
             raise ValueError("the checkpoint was made with other game data or another network")
@@ -531,6 +611,19 @@ def train(config, folder=None):
         for group in optimizer.param_groups:
             group["lr"] = config.learning_rate
         start, decisions, fights.total = data["update"], data["decisions"], data["fights"]
+    if config.init:
+        if config.resume:
+            raise ValueError("--init starts a new run: not with --resume")
+        data = torch.load(reference_path(config.init), map_location=device, weights_only=True)
+        if data["data_hash"] != env.data_hash:
+            raise ValueError("--init: the checkpoint was made with other game data")
+        skip = tuple(name for name in config.init_skip.split(",") if name)
+        own = model.state_dict()
+        taken = {name: value for name, value in data["model"].items()
+                 if name in own and own[name].shape == value.shape
+                 and not name.startswith(skip)}
+        model.load_state_dict(taken, strict=False)
+        print(f"--init: {len(taken)} of {len(own)} tensors from {config.init}", flush=True)
     average = None
     if config.ema:
         # From the average saved with the checkpoint resumed, if any, else from its weights.
@@ -543,7 +636,8 @@ def train(config, folder=None):
     log = Log(config, folder, details)
     opponents = [name for name in config.eval_opponents.split(",") if name]
     players = [opponent(name, device, env.data_hash, config.face_enemy) for name in opponents]
-    rollout = Rollout(env, config.steps, device)
+    rollout = Rollout(env, config.steps, device,
+                      targets=config.look_share > 0 or config.search_simulations > 0)
     history = []
     past = [name for name in config.past.split(",") if name]
     past_players, against = {}, None
@@ -666,6 +760,12 @@ def parse(arguments=None):
         parser.error("--keep must be in (0, 1]")
     if not 0 <= config.ema < 1:
         parser.error("--ema must be in [0, 1)")
+    if not 0 <= config.look_share <= 1:
+        parser.error("--look-share must be in [0, 1]")
+    if config.search_target not in ("visits", "gumbel"):
+        parser.error("--search-target must be visits or gumbel")
+    if config.search_simulations < 0 or not 0 < config.search_rows <= 1:
+        parser.error("--search-simulations must be 0 or more, --search-rows in (0, 1]")
     try:
         reward_settings(config.rewards)
     except ValueError as error:

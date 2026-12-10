@@ -7,7 +7,8 @@ base{key=value,...} (planner{threat=1,candidates=12}), random, idle, or
 networks as run:update or a checkpoint's path; a network plays as in training, sampling its
 actions, or with /greedy its likeliest ones (grid-1:12000/greedy). /search64 makes it search
 with 64 simulations before each decision (see search.py; /rawsearch64 without adding the score
-of lives to values, as searches did before); /nowaste forbids it to end its turn
+of lives to values, as searches did before); /look51 looks one decision ahead for every legal
+action at once, values weighed by 51 (see search.Lookahead); /nowaste forbids it to end its turn
 or equip while a cast is legal, to measure what the TP it leaves costs.
 
 Every pair plays fights drawn as in training (known builds for 10% of the sides, half of the
@@ -48,13 +49,16 @@ class Player:
     def __init__(self, name, device):
         self.name = name
         base, self.greedy, self.simulations, self.no_waste = name, False, 0, False
-        self.raw_search = False
+        self.raw_search, self.look = False, None
         while True:
             search = re.fullmatch(r"(.+)/(raw)?search(\d+)", base)
+            look = re.fullmatch(r"(.+)/look(\d+)", base)
             if base.endswith("/greedy"):
                 base, self.greedy = base[:-len("/greedy")], True
             elif base.endswith("/nowaste"):
                 base, self.no_waste = base[:-len("/nowaste")], True
+            elif look:
+                base, self.look = look.group(1), float(look.group(2))
             elif search:
                 base, self.simulations = search.group(1), int(search.group(3))
                 self.raw_search = bool(search.group(2))
@@ -68,9 +72,12 @@ class Player:
             if not path.is_file():
                 raise ValueError(f"no player {name!r}: no classic AI or checkpoint by that name")
             self.model, _ = load_policy(path, device)
-        elif self.simulations or self.no_waste:
+        elif self.simulations or self.no_waste or self.look is not None:
             raise ValueError(f"{name!r}: /search and /nowaste are for networks")
         self.search = None
+        if self.look is not None:
+            from .search import Lookahead
+            self.search = Lookahead(self.model, beta=self.look)
         if self.simulations:
             from .search import Search
             self.search = Search(self.model, simulations=self.simulations,

@@ -68,7 +68,8 @@ class Rollout:
     arrays of shape (steps, envs, ...). Lists of varying lengths are kept one after the
     other, with their sizes on the CPU."""
 
-    def __init__(self, env, steps, device="cpu"):
+    def __init__(self, env, steps, device="cpu", targets=False):
+        """targets: also keep improved policies of some decisions (see save_targets)."""
         n = env.envs
         self.steps, self.envs = steps, n
         self.device = torch.device(device)
@@ -87,6 +88,10 @@ class Rollout:
         self.rewards = np.zeros((steps, n), np.float32)
         self.end_rewards = np.zeros((steps, n, 2), np.float32)
         self.trained = np.ones((steps, n), bool)
+        if targets:
+            self.lists["target"] = [None] * steps
+            self.sizes["target"] = torch.zeros((steps, n), dtype=torch.long)
+            self.looked = np.zeros((steps, n), bool)
         self.values = self.advantages = self.returns = self.valid = None
 
     def save(self, t, env):
@@ -94,12 +99,18 @@ class Rollout:
         self.floats[t].copy_(torch.from_numpy(env.floats), non_blocking=True)
         self.place[t] = torch.from_numpy(env.place.astype(np.int64)).to(self.device)
         for name in self.lists:
+            if name == "target":
+                continue
             values = env.legal_actions if name == "legal" else getattr(env, name)
             sizes = getattr(env, name + "_counts")
             # A copy, even on the CPU: the environment writes there again.
             self.lists[name][t] = torch.from_numpy(values).to(self.device, non_blocking=True,
                                                               copy=True)
             self.sizes[name][t] = torch.from_numpy(sizes)
+        if "target" in self.lists:
+            self.lists["target"][t] = torch.zeros(len(env.legal_actions), device=self.device)
+            self.sizes["target"][t] = self.sizes["legal"][t]
+            self.looked[t] = False
         for name in ("team", "first", "done"):
             getattr(self, name)[t] = getattr(env, name)
         self.rewards[t] = env.rewards.sum(1)
@@ -110,6 +121,12 @@ class Rollout:
                       Legal(self.lists["legal"][t], self.sizes["legal"][t]),
                       sight=self.lists["sight"][t] if sight else None,
                       sight_sizes=self.sizes["sight"][t] if sight else None)
+
+    def save_targets(self, t, rows, values):
+        """Improved policies of some rows of decision t (see search.Lookahead): values over
+        the legal actions of every row, as env.legal_actions holds them, zeros elsewhere."""
+        self.lists["target"][t] = torch.from_numpy(values.astype(np.float32)).to(self.device)
+        self.looked[t, rows] = True
 
     def finish(self, env, last_value, gamma, lam):
         last = (env.team, env.first, env.done, env.rewards.sum(1), env.end_rewards.sum(2),
@@ -133,9 +150,13 @@ class Rollout:
         actions, rows, sizes = lists["legal"]
         held, held_rows, held_sizes = lists["held"]
         sight, _, sight_sizes = lists.get("sight", (None, None, None))
-        return Inputs(self.floats.flatten(0, 1)[there], self.place.flatten()[there], held,
-                      held_sizes, Legal(actions, sizes, rows), held_rows, sight,
-                      sight_sizes), there
+        inputs = Inputs(self.floats.flatten(0, 1)[there], self.place.flatten()[there], held,
+                        held_sizes, Legal(actions, sizes, rows), held_rows, sight,
+                        sight_sizes)
+        if "target" in lists:
+            # Aligned with the legal actions: the same sizes, in the same order.
+            inputs.target = lists["target"][0]
+        return inputs, there
 
     def minibatches(self, size, generator, keep=1.0):
         """Shuffled minibatches of the decisions to learn from: inputs, and the rest. With
@@ -147,6 +168,9 @@ class Rollout:
             count = max(1, int(round(keep * len(chosen))))
             farthest = np.argpartition(-np.abs(advantages - advantages.mean()), count - 1)
             chosen = np.sort(chosen[farthest[:count]])
+        if "target" in self.lists:
+            # Decisions with an improved policy are always learned from.
+            chosen = np.union1d(chosen, np.flatnonzero((self.valid & self.looked).reshape(-1)))
         self.kept = len(chosen)
         chosen = torch.from_numpy(chosen)
         order = torch.randperm(len(chosen), generator=generator)
@@ -158,11 +182,27 @@ class Rollout:
         flat = {name: getattr(self, name).flatten() for name in ("choices", "log_probs")}
         for name in ("advantages", "returns"):
             flat[name] = torch.from_numpy(getattr(self, name).reshape(-1)).to(self.device)
+        if "target" in self.lists:
+            flat["looked"] = torch.from_numpy(self.looked.reshape(-1)).to(self.device)
         for start in range(0, len(chosen), size):
             # Reading memory in order is faster.
             picked = chosen[order[start:start + size]].sort().values
             inputs, there = self.pick(picked)
             yield inputs, {name: tensor[there] for name, tensor in flat.items()}
+
+
+def hl_gauss_loss(logits, targets, support):
+    """Cross-entropy of a value's distribution over evenly spread values (support) against
+    each target spread as a Gaussian of 0.75 bin width over the bins (HL-Gauss, Farebrother
+    et al. 2024, "Stop Regressing")."""
+    width = support[1] - support[0]
+    edges = torch.cat([support - width / 2, support[-1:] + width / 2])
+    sigma = 0.75 * width
+    targets = targets.clamp(float(support[0]), float(support[-1]))
+    cdf = 0.5 * (1 + torch.special.erf((edges[None, :] - targets[:, None]) / (sigma * 2 ** 0.5)))
+    probs = cdf[:, 1:] - cdf[:, :-1]
+    probs = probs / probs.sum(1, keepdim=True).clamp(min=1e-8)
+    return -(probs * torch.log_softmax(logits.float(), 1)).sum(1).mean()
 
 
 @dataclass
@@ -178,12 +218,14 @@ class Update:
     epochs: int = 0
     samples: int = 0
     kept: int = 0                  # decisions learned from, see Rollout.minibatches
+    distill: float = 0             # cross-entropy to the improved policies, where there are
 
 
 def update(model, optimizer, rollout, config, generator):
     device = rollout.device
     names = ("policy_loss", "value_loss", "entropy", "approx_kl", "clip_fraction",
-             "grad_norm")
+             "grad_norm", "distill")
+    look_weight = getattr(config, "look_weight", 0.0)
     # Kept on the device: reading each value would wait for the GPU.
     totals = torch.zeros(len(names), device=device)
     count = epochs = 0
@@ -192,7 +234,7 @@ def update(model, optimizer, rollout, config, generator):
         batches = 0
         for inputs, batch in rollout.minibatches(config.minibatch, generator,
                                                  getattr(config, "keep", 1.0)):
-            distribution, value = model(inputs)
+            distribution, value, bins = model(inputs, value_logits=True)
             log_prob = distribution.log_probs[inputs.legal.offsets + batch["choices"]]
             log_ratio = log_prob - batch["log_probs"]
             ratio = log_ratio.exp()
@@ -201,10 +243,22 @@ def update(model, optimizer, rollout, config, generator):
                 advantage = (advantage - advantage.mean()) / (advantage.std() + 1e-8)
             clipped = ratio.clamp(1 - config.clip, 1 + config.clip)
             policy_loss = -torch.min(ratio * advantage, clipped * advantage).mean()
-            value_loss = 0.5 * (value - batch["returns"]).pow(2).mean()
+            if bins is None:
+                value_loss = 0.5 * (value - batch["returns"]).pow(2).mean()
+            else:
+                value_loss = hl_gauss_loss(bins, batch["returns"], model.value_support)
             entropy = distribution.entropy().mean()
             loss = (policy_loss + config.value_weight * value_loss
                     - config.entropy_weight * entropy)
+            distill = torch.zeros((), device=device)
+            if "looked" in batch:
+                # Toward the improved policies of the decisions that have one.
+                looked = batch["looked"]
+                cross = -(inputs.target * distribution.log_probs)
+                per_row = torch.zeros(len(looked), device=device).index_add(
+                    0, inputs.legal.rows, cross)
+                distill = (per_row * looked).sum() / looked.sum().clamp(min=1)
+                loss = loss + look_weight * distill
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             norm = torch.nn.utils.clip_grad_norm_(model.parameters(), config.max_grad_norm)
@@ -212,7 +266,7 @@ def update(model, optimizer, rollout, config, generator):
             with torch.no_grad():
                 totals += torch.stack([
                     policy_loss, value_loss, entropy, ((ratio - 1) - log_ratio).mean(),
-                    ((ratio - 1).abs() > config.clip).float().mean(), norm])
+                    ((ratio - 1).abs() > config.clip).float().mean(), norm, distill])
             batches += 1
             count += 1
         epochs += 1

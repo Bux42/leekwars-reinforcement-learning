@@ -53,6 +53,12 @@ int leekrl_search_update(leekrl_search *search, const uint8_t *grow, const int32
 void leekrl_search_best(const leekrl_search *search, int32_t *actions);
 
 /* The edges of the root of a tree: actions and visits. Returns their number, -1 if wrong. */
+/* The edges of the root of a tree, in the order leekrl_search_root gives them: mean values
+ * (for the team deciding at the root; unvisited: the root's own value - fpu) and priors.
+ * Returns their number, -1 if wrong. */
+int leekrl_search_root_stats(const leekrl_search *search, int tree, double *means,
+                            float *priors, int capacity);
+
 int leekrl_search_root(const leekrl_search *search, int tree, int32_t *actions,
                        int32_t *visits, int capacity);
 
