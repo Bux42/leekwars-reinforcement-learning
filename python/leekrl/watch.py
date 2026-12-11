@@ -54,6 +54,10 @@ def main(arguments=None):
                         help="Elo over the window below which the run is too slow")
     parser.add_argument("--patience", type=int, default=2,
                         help="slow judgements in a row before stopping")
+    parser.add_argument("--start", type=int, default=0,
+                        help="first update to judge (a multiple of --every): to skip those judged")
+    parser.add_argument("--never-stop", action="store_true",
+                        help="only judge: the run is never told to stop")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     options = parser.parse_args(arguments)
     folder = ROOT / "runs" / options.run
@@ -88,7 +92,13 @@ def main(arguments=None):
     say(f"watching {options.run}: every {options.every} updates, the checkpoint of "
         f"{options.window} updates before, {options.fights} mirror fights; stop after "
         f"{options.patience} gains under {options.min_gain:g} Elo in a row")
-    update, slow = first + options.window - options.every, 0
+    # Judged at multiples of every, where checkpoints are saved even if the run resumed from
+    # elsewhere; the older ones of a resumed run are in its folder already.
+    update, slow = (first + options.window) // options.every * options.every - options.every, 0
+    if update + options.every <= first:
+        update = first // options.every * options.every
+    if options.start:
+        update = max(update, options.start - options.every)
     while update + options.every <= config["updates"]:
         update += options.every
         new, old = path_of(update), path_of(update - options.window)
@@ -98,13 +108,18 @@ def main(arguments=None):
                 return
             time.sleep(15)
         time.sleep(5)                       # the file is complete (os.replace), its twin too
+        if not old.is_file():
+            # A run from scratch has no checkpoint at its update 0.
+            say(f"update {update}: no checkpoint at update {update - options.window} to judge "
+                f"against yet")
+            continue
         elo, error, (wins, losses, draws) = judge(new, old, options.fights,
                                                   1_000_000 + update, options.device)
         slow = slow + 1 if elo < options.min_gain else 0
         say(f"update {update}: {elo:+.0f} +- {error:.0f} Elo over update "
             f"{update - options.window} ({wins} W, {losses} L, {draws} D): "
             f"{f'slow ({slow} of {options.patience})' if slow else 'improving'}")
-        if slow >= options.patience:
+        if slow >= options.patience and not options.never_stop:
             (folder / "stop.by_watch").write_text(f"update {update}\n", "utf-8")
             (folder / "stop").write_text("", "utf-8")
             say(f"plateau: the run is told to stop at update {update}")

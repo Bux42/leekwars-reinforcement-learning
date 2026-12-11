@@ -60,6 +60,8 @@ class Config:
     past: str = ""
     past_share: float = 0.25
     past_every: int = 50
+    # The run's own checkpoints join the past versions as it saves them (once it has one).
+    past_self: bool = False
     # Reward settings (see reward.h) as name=value, separated by commas: for instance
     # life=0,total_life=0 leaves the score of lives out.
     rewards: str = ""
@@ -144,6 +146,8 @@ class Config:
     # with one of these, separated by commas (value: a fresh value head).
     init: str = ""
     init_skip: str = ""
+    # Resuming refuses known builds that changed since the checkpoint, unless this is set.
+    allow_other_builds: bool = False
     wandb: str = "disabled"        # disabled, offline or online
     wandb_project: str = "leekwars-rl"
 
@@ -495,13 +499,19 @@ class Log:
             # No crash report to W&B's own servers, above all when offline.
             os.environ.setdefault("WANDB_ERROR_REPORTING", "false")
             import wandb
+            # A resumed run goes on in the same W&B run: its id is kept in the run's folder.
+            kept = folder / "wandb_id.txt"
+            known_id = kept.read_text("utf8").strip() if config.resume and kept.is_file() \
+                else None
             self.run = wandb.init(project=config.wandb_project, name=config.name,
                                   mode=config.wandb, dir=str(folder),
                                   config={**asdict(config), **details},
+                                  id=known_id, resume="allow" if known_id else None,
                                   # Neither email, computer name nor paths.
                                   settings=wandb.Settings(
                                       host="-", email="-", disable_git=True,
                                       x_disable_meta=True, x_disable_machine_info=True))
+            kept.write_text(self.run.id, "utf8")
 
     def write(self, step, metrics):
         self.file.write(json.dumps({"update": step, **metrics}) + "\n")
@@ -551,16 +561,52 @@ class Stopper:
         self.file.unlink(missing_ok=True)
 
 
-def save(path, model, optimizer, config, step, details, decisions, fights):
-    """A checkpoint; without optimizer (the average of the weights), one that only plays."""
+def save(path, model, optimizer, config, step, details, decisions, fights, rng=None):
+    """A checkpoint; without optimizer (the average of the weights), one that only plays.
+    rng: the random streams of training (see random_states), for a faithful resume."""
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp")
     torch.save({"model": model.state_dict(), "settings": model.settings,
                 "optimizer": optimizer.state_dict() if optimizer else {},
                 "config": asdict(config),
-                "update": step, "decisions": decisions, "fights": fights, **details},
+                "update": step, "decisions": decisions, "fights": fights, **details,
+                **({"rng": rng} if rng is not None else {})},
                temporary)
     os.replace(temporary, path)
+
+
+def builds_fingerprint(path=None):
+    """A hash of the files of known builds that training reads (see builds.known_files)."""
+    import hashlib
+    from .builds import known_files
+    digest = hashlib.sha256()
+    for file in known_files(path or None):
+        digest.update(Path(file).name.encode())
+        digest.update(Path(file).read_bytes())
+    return digest.hexdigest()[:16]
+
+
+def random_states(generator):
+    """The random streams of training, but the environment's (its fights in progress are not
+    saved: a resumed run starts new ones), in a form checkpoints keep."""
+    name, keys, position, gauss, cached = np.random.get_state()
+    return {"python": random.getstate(),
+            "numpy": [name, keys.tolist(), int(position), int(gauss), float(cached)],
+            "torch": torch.get_rng_state(),
+            "cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else [],
+            "generator": generator.get_state()}
+
+
+def restore_random_states(states, generator):
+    random.setstate(tuple(states["python"][:1]) + (tuple(states["python"][1]),)
+                    + tuple(states["python"][2:]))
+    name, keys, position, gauss, cached = states["numpy"]
+    np.random.set_state((name, np.array(keys, dtype=np.uint32), position, gauss, cached))
+    # On the CPU, wherever the checkpoint was loaded.
+    torch.set_rng_state(states["torch"].cpu())
+    if states["cuda"] and torch.cuda.is_available():
+        torch.cuda.set_rng_state_all([state.cpu() for state in states["cuda"]])
+    generator.set_state(states["generator"].cpu())
 
 
 def load_policy(path, device="cpu"):
@@ -575,16 +621,23 @@ def train(config, folder=None):
     """Returns the model and the metrics of each update."""
     if config.device == "auto":
         config = replace(config, device="cuda" if torch.cuda.is_available() else "cpu")
-    seed_everything(config)
+    device = torch.device(config.device)
+    resumed = torch.load(config.resume, map_location=device, weights_only=True) \
+        if config.resume else None
+    # A resumed run draws new fights and numbers, not those of its start again.
+    seed = (config.seed + 1_000_003 * (resumed["update"] if resumed else 0)) % 2 ** 31
+    seed_everything(replace(config, seed=seed))
     known = load_known_builds(config.known_builds or None)
     folder = Path(folder) if folder else ROOT / "runs" / config.name
-    device = torch.device(config.device)
-    generator = torch.Generator().manual_seed(config.seed)
-    env = VecEnv(config.envs, threads=config.env_threads, seed=config.seed,
+    generator = torch.Generator().manual_seed(seed)
+    env = VecEnv(config.envs, threads=config.env_threads, seed=seed,
                  known_builds=known, allocate=allocator(device),
                  rewards=reward_settings(config.rewards), **world(asdict(config)))
+    # What a resume checks: the game data, the known builds, the environment's settings.
     details = {"data_hash": env.data_hash, "commit": commit(),
-               "known_names": env.known_names}
+               "known_names": env.known_names,
+               "known_hash": builds_fingerprint(config.known_builds),
+               "world": world(asdict(config)), "rewards": reward_settings(config.rewards)}
     model = Policy(env.actions, env.float_count, config.branch, config.hidden,
                    config.mask_input, config.head, config.layers, config.sight,
                    config.entities, config.map, config.grid_channels,
@@ -594,7 +647,7 @@ def train(config, folder=None):
     start = decisions = 0
     fights = Fights()
     if config.resume:
-        data = torch.load(config.resume, map_location=device, weights_only=True)
+        data = resumed
         # What older ones do not say.
         settings = {"layers": 2, "sight": False, "entities": "flat", "map": "sum",
                     "grid_channels": 32, "grid_layers": 3, "items": "names",
@@ -604,6 +657,17 @@ def train(config, folder=None):
             raise ValueError("the checkpoint was made with other game data or another network")
         if world(data["config"])["face_enemy"] != config.face_enemy:
             raise ValueError("the checkpoint was made with the world turned otherwise")
+        if data.get("known_hash") not in (None, details["known_hash"]) and \
+                not config.allow_other_builds:
+            raise ValueError("the known builds changed since the checkpoint; "
+                             "--allow-other-builds to go on with the new ones")
+        before = {**data.get("world", {}), "rewards": data.get("rewards")}
+        now = {**details["world"], "rewards": details["rewards"]}
+        changed = {name: (before[name], value) for name, value in now.items()
+                   if before.get(name) is not None and before[name] != value}
+        if changed:
+            print(f"resume: environment settings changed since the checkpoint "
+                  f"(before, now): {changed}", flush=True)
         model.load_state_dict(data["model"])
         optimizer.load_state_dict(data["optimizer"])
         # The optimizer's state brings back the learning rate it was saved with: this run's
@@ -640,20 +704,26 @@ def train(config, folder=None):
                       targets=config.look_share > 0 or config.search_simulations > 0)
     history = []
     past = [name for name in config.past.split(",") if name]
-    past_players, against = {}, None
+    against = None
     env.reset()
+    if resumed is not None and resumed.get("rng"):
+        # Last, once setting up has drawn what it draws: the streams go on where they were.
+        restore_random_states(resumed["rng"], generator)
     try:
         with Stopper(folder) as stop:
             for step in range(start + 1, config.updates + 1):
                 if config.anneal:
                     for group in optimizer.param_groups:
                         group["lr"] = config.learning_rate * (1 - (step - 1) / config.updates)
-                if past and (step - start - 1) % config.past_every == 0:
-                    name = past[int(torch.randint(len(past), (1,), generator=generator))]
-                    if name not in past_players:
-                        past_players[name] = opponent(name, device, env.data_hash,
-                                                      config.face_enemy)
-                    against = past_players[name]
+                if (past or config.past_self) and (step - start - 1) % config.past_every == 0:
+                    pool = past + ([str(path) for path in sorted(folder.glob("checkpoint_*.pt"))
+                                    if not path.stem.endswith("_ema")]
+                                   if config.past_self else [])
+                    # Loaded at each draw, not kept: a long run has many.
+                    against = opponent(pool[int(torch.randint(len(pool), (1,),
+                                                              generator=generator))],
+                                       device, env.data_hash, config.face_enemy) \
+                        if pool else None
                 began = time.perf_counter()
                 before = fights.total
                 rollout.trained[:] = True
@@ -706,7 +776,7 @@ def train(config, folder=None):
                 history.append(metrics)
                 if config.save_every and (step % config.save_every == 0 or last):
                     save(folder / f"checkpoint_{step:06d}.pt", model, optimizer, config, step,
-                         details, decisions, fights.total)
+                         details, decisions, fights.total, random_states(generator))
                     if average is not None:
                         save(folder / f"checkpoint_{step:06d}_ema.pt", average, None, config,
                              step, details, decisions, fights.total)
@@ -729,16 +799,29 @@ def train(config, folder=None):
 
 
 def parse(arguments=None):
+    """The Config of a command line. With --resume, the run goes on as it was: its settings
+    are those saved with the checkpoint, but for the options given here."""
     parser = argparse.ArgumentParser(prog="python -m leekrl.train")
     for field in fields(Config):
         option = "--" + field.name.replace("_", "-")
+        # Options not given stay out, to tell them from those given.
         if field.type in (bool, "bool"):
             parser.add_argument(option, action=argparse.BooleanOptionalAction,
-                                default=field.default)
+                                default=argparse.SUPPRESS)
         else:
             kind = {"int": int, "float": float, "str": str}.get(field.type, field.type)
-            parser.add_argument(option, type=kind, default=field.default)
-    config = Config(**vars(parser.parse_args(arguments)))
+            parser.add_argument(option, type=kind, default=argparse.SUPPRESS)
+    given = vars(parser.parse_args(arguments))
+    settings = asdict(Config())
+    if given.get("resume"):
+        try:
+            saved = torch.load(given["resume"], map_location="cpu", weights_only=True)["config"]
+        except (OSError, KeyError) as error:
+            parser.error(f"--resume: cannot read {given['resume']}: {error}")
+        settings.update({name: value for name, value in saved.items() if name in settings})
+        # What started the run is done.
+        settings.update(init="", init_skip="")
+    config = Config(**{**settings, **given})
     if "{" in config.opponent:
         try:
             define_classic_ai(config.opponent)
@@ -747,9 +830,10 @@ def parse(arguments=None):
     if config.opponent not in ("self", "random", "idle", *classic_ais()):
         parser.error(f"--opponent must be self, random, idle or a classic AI "
                      f"({', '.join(classic_ais())})")
-    if config.past and config.opponent != "self":
-        parser.error("--past needs --opponent self")
-    if config.past and not (0 < config.past_share <= 1 and config.past_every >= 1):
+    if (config.past or config.past_self) and config.opponent != "self":
+        parser.error("--past and --past-self need --opponent self")
+    if (config.past or config.past_self) and not (0 < config.past_share <= 1
+                                                  and config.past_every >= 1):
         parser.error("--past-share must be in (0, 1], --past-every at least 1")
     # Checked now: a missing one would only fail when drawn, deep into the run.
     missing = [name for name in config.past.split(",") if name and name not in SCRIPTED
